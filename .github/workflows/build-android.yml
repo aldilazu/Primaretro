@@ -1,6 +1,9 @@
 name: Build Primaretro V5 ARM64
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/build-android.yml']
   release:
     types: [published]
 permissions:
@@ -14,9 +17,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - name: Install Android SDK and NDK
-        run: sdkmanager 'platforms;android-33' 'build-tools;33.0.2' 'ndk;22.1.7171670' 'cmake;3.18.1'
+      - name: Install required Android SDK components
+        shell: bash
+        run: |
+          sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)
+          test -x "$sdkmanager"
+          set +o pipefail
+          yes | "$sdkmanager" --licenses >/dev/null
+          license_status=${PIPESTATUS[1]}
+          set -o pipefail
+          test "$license_status" = 0
+          "$sdkmanager" 'platforms;android-33' 'build-tools;33.0.2' 'ndk;22.1.7171670' 'cmake;3.18.1'
       - name: Download verified V5 source
         env:
           GH_TOKEN: ${{ github.token }}
