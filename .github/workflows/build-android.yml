@@ -1,0 +1,43 @@
+name: Build Primaretro V5 ARM64
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK and NDK
+        run: sdkmanager 'platforms;android-33' 'build-tools;33.0.2' 'ndk;22.1.7171670' 'cmake;3.18.1'
+      - name: Download verified V5 source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v5-source --repo "$GITHUB_REPOSITORY" --pattern Primaretro_V5_Library_Source.zip
+          echo '9c02db1f97195a89177c627182ab5c94bfbe8f800cbec47b260694bc5d0c1337  Primaretro_V5_Library_Source.zip' | sha256sum -c -
+          unzip -q Primaretro_V5_Library_Source.zip
+      - name: Compile ARM64 APK
+        working-directory: Primaretro-V5-Library/tools/android_project
+        run: bash gradlew --no-daemon assembleRelease
+      - name: Collect and verify APK
+        run: |
+          apk=$(find Primaretro-V5-Library/tools/android_project/app/build/outputs/apk/release -name '*.apk' -print -quit)
+          test -n "$apk"
+          mkdir -p out
+          cp "$apk" out/Primaretro_V5_ARM64.apk
+          "$ANDROID_HOME/build-tools/33.0.2/apksigner" verify --verbose out/Primaretro_V5_ARM64.apk
+          unzip -l out/Primaretro_V5_ARM64.apk | grep 'lib/arm64-v8a/libSkyEmu.so'
+          sha256sum out/Primaretro_V5_ARM64.apk > out/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Primaretro-V5-ARM64
+          path: out/
+          if-no-files-found: error
