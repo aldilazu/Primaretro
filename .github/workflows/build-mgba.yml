@@ -36,7 +36,7 @@ jobs:
           shared='retrograde-app-shared/src/main/java/com/swordfish/lemuroid/lib/'
           g=app+'/build.gradle.kts'
           edit(g,'applicationId = "com.swordfish.lemuroid"','applicationId = "com.aldilazu.primaretro.gba"\n        ndk { abiFilters.add("arm64-v8a") }')
-          edit(g,'versionName = "1.17.0"','versionName = "6.1-mgba-v12-accent-preview"')
+          edit(g,'versionName = "1.17.0"','versionName = "6.2-mgba-graphite-chassis-preview"')
           edit(g,'signingConfig = signingConfigs["release"]','signingConfig = signingConfigs["debug"]')
           edit(g,'resValue("string", "lemuroid_name", "Lemuroid")','resValue("string", "lemuroid_name", "Primaretro")')
           edit(g,'isMinifyEnabled = true','isMinifyEnabled = true\n            isShrinkResources = true')
@@ -113,6 +113,55 @@ jobs:
               }
           }.padding(theme.foregroundPadding),''')
           PY
+      - name: Add Graphite handheld chassis and dedicated game viewport
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          def edit(p,old,new):
+              s=p.read_text()
+              assert s.count(old)==1,(p,old,s.count(old))
+              p.write_text(s.replace(old,new,1))
+          root=Path("lemuroid-app/src/main/java/com/swordfish/lemuroid/app/mobile/feature/game")
+          p=root/"MobileGameScreen.kt"
+          edit(p,"import androidx.compose.ui.Modifier","import androidx.compose.ui.Modifier\nimport androidx.compose.foundation.Canvas\nimport androidx.compose.ui.geometry.Offset\nimport androidx.compose.ui.geometry.Size\nimport androidx.compose.ui.geometry.CornerRadius\nimport androidx.compose.ui.graphics.Brush\nimport androidx.compose.ui.graphics.Color\nimport androidx.compose.ui.graphics.StrokeCap\nimport androidx.compose.ui.graphics.drawscope.Stroke\nimport androidx.compose.ui.text.font.FontStyle\nimport androidx.compose.ui.text.font.FontWeight")
+          edit(p,"            ConstraintLayout(\n","            val graphiteVisible = touchControllerSettings != null && currentControllerConfig != null && touchControlsVisibleState.value\n            ConstraintLayout(\n")
+          edit(p,"currentControllerConfig?.allowTouchOverlay ?: true,","!graphiteVisible,")
+          edit(p,"} else if (!currentControllerConfig.allowTouchOverlay) {","} else {")
+          edit(p,"modifier = Modifier.layoutId(GameScreenLayout.CONSTRAINTS_BOTTOM_CONTAINER),","modifier = Modifier.layoutId(GameScreenLayout.CONSTRAINTS_BOTTOM_CONTAINER),\n                                showBrand = true,")
+          edit(p,"private fun PadContainer(modifier: Modifier = Modifier) {\n    val theme = LocalLemuroidPadTheme.current\n    GlassSurface(\n        modifier = modifier,\n        cornerRadius = theme.level0CornerRadius,\n        fillColor = theme.level0Fill,\n        shadowColor = theme.level0Shadow,\n        shadowWidth = theme.level0ShadowWidth,\n    )\n}",'''private fun PadContainer(modifier: Modifier = Modifier, showBrand: Boolean = false) {
+              Box(modifier = modifier) {
+                  Canvas(Modifier.fillMaxSize()) {
+                      val w = size.width
+                      val h = size.height
+                      val corner = 8.dp.toPx()
+                      if (w <= 0f || h <= 0f) return@Canvas
+                      drawRoundRect(
+                          brush = Brush.verticalGradient(listOf(Color(0xFF292F39), Color(0xFF141922), Color(0xFF101319))),
+                          cornerRadius = CornerRadius(corner)
+                      )
+                      drawRoundRect(Color(0xFF4A5260),cornerRadius=CornerRadius(corner),style=Stroke(1.dp.toPx()))
+                      val accent = Color(0xFF18547E)
+                      val y = h - 6.dp.toPx()
+                      for (i in 0..2) {
+                          val x = 8.dp.toPx() + i * 7.dp.toPx()
+                          if (x + 4.dp.toPx() < w) {
+                              drawLine(accent, Offset(x,y), Offset(x+4.dp.toPx(),y-5.dp.toPx()), 2.dp.toPx(), StrokeCap.Round)
+                              drawLine(accent, Offset(w-x,y), Offset(w-x-4.dp.toPx(),y-5.dp.toPx()), 2.dp.toPx(), StrokeCap.Round)
+                          }
+                      }
+                  }
+                  if (showBrand) {
+                      Text("PRIMARETRO", modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp),
+                          color = Color(0xFFC4D7EE), fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic)
+                  }
+              }
+          }''')
+          p=root/"GameScreenLayout.kt"
+          edit(p,"import androidx.constraintlayout.compose.Dimension","import androidx.constraintlayout.compose.Dimension\nimport androidx.compose.ui.unit.dp")
+          edit(p,"absoluteLeft.linkTo(leftPad.absoluteRight)\n                absoluteRight.linkTo(rightPad.absoluteLeft)\n                top.linkTo(parent.top)\n                bottom.linkTo(parent.bottom)","absoluteLeft.linkTo(leftPad.absoluteRight, 3.dp)\n                absoluteRight.linkTo(rightPad.absoluteLeft, 3.dp)\n                top.linkTo(parent.top, 3.dp)\n                bottom.linkTo(parent.bottom, 3.dp)")
+          # Keep upstream touch layout, game input, save lifecycle and orientation handling.
+          PY
       - name: Package the single native core
         shell: bash
         run: |
@@ -130,14 +179,14 @@ jobs:
           mkdir -p out
           apk=$(find lemuroid-app/build/outputs/apk/freeDynamic/release -name '*.apk' -print -quit)
           test -n "$apk"
-          cp "$apk" out/Primaretro_Graphite_V12_mGBA_ARM64.apk
-          apk=out/Primaretro_Graphite_V12_mGBA_ARM64.apk
+          cp "$apk" out/Primaretro_Graphite_V12_Chassis_ARM64.apk
+          apk=out/Primaretro_Graphite_V12_Chassis_ARM64.apk
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
           "$signer" verify --verbose "$apk"
           python3 - <<'PY'
           import zipfile
           from pathlib import Path
-          p=Path("out/Primaretro_Graphite_V12_mGBA_ARM64.apk")
+          p=Path("out/Primaretro_Graphite_V12_Chassis_ARM64.apk")
           with zipfile.ZipFile(p) as z:
               native=[n for n in z.namelist() if n.startswith("lib/") and n.endswith(".so")]
               assert native and all(n.startswith("lib/arm64-v8a/") for n in native), native
@@ -147,7 +196,7 @@ jobs:
           sha256sum "$apk" > out/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Primaretro-Graphite-V12-mGBA-ARM64
+          name: Primaretro-Graphite-V12-Chassis-ARM64
           path: out/
           retention-days: 14
           if-no-files-found: error
