@@ -36,7 +36,7 @@ jobs:
           shared='retrograde-app-shared/src/main/java/com/swordfish/lemuroid/lib/'
           g=app+'/build.gradle.kts'
           edit(g,'applicationId = "com.swordfish.lemuroid"','applicationId = "com.aldilazu.primaretro.gba"\n        ndk { abiFilters.add("arm64-v8a") }')
-          edit(g,'versionName = "1.17.0"','versionName = "6.0-mgba-preview"')
+          edit(g,'versionName = "1.17.0"','versionName = "6.1-mgba-v12-accent-preview"')
           edit(g,'signingConfig = signingConfigs["release"]','signingConfig = signingConfigs["debug"]')
           edit(g,'resValue("string", "lemuroid_name", "Lemuroid")','resValue("string", "lemuroid_name", "Primaretro")')
           edit(g,'isMinifyEnabled = true','isMinifyEnabled = true\n            isShrinkResources = true')
@@ -66,6 +66,53 @@ jobs:
           edit(updater,'coreIDs.asFlow()','coreIDs.filter { it == CoreID.MGBA }.asFlow()')
           edit(updater,'findBundledLibrary(context, coreID) ?: downloadCoreFromGithub(coreID)','checkNotNull(findBundledLibrary(context, coreID)) { "Bundled mGBA core missing" }')
           PY
+      - name: Implement input-driven Graphite V12 accent lighting
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root=Path("lemuroid-touchinput/src/main/java/com/swordfish/touchinput/radial")
+          def change(p,old,new):
+              s=p.read_text()
+              assert s.count(old)==1,(p,old,s.count(old))
+              p.write_text(s.replace(old,new,1))
+          p=root/"LemuroidPadTheme.kt"
+          change(p,"private val iconsPressed = gray(1.0f, 0.50f)","private val iconsPressed = Color(0xFFE5F5FF)")
+          change(p,"private val level3FillPressed = gray(0.09f, 1.0f)","private val level3FillPressed = Color(0xFF182D47)")
+          change(p,"private val level2FillPressed = gray(0.0f, 0.125f)","private val level2FillPressed = Color(0xFF10456C).copy(alpha = 0.55f)")
+          p=root/"ui/LemuroidButtonForeground.kt"
+          change(p,"import androidx.compose.ui.Modifier","import androidx.compose.ui.Modifier\nimport androidx.compose.ui.draw.drawBehind\nimport androidx.compose.ui.geometry.Offset\nimport androidx.compose.ui.geometry.Size\nimport androidx.compose.ui.graphics.Color\nimport androidx.compose.ui.graphics.StrokeCap\nimport androidx.compose.ui.graphics.drawscope.Stroke\nimport androidx.compose.ui.unit.dp")
+          change(p,"modifier = modifier.fillMaxSize().padding(theme.foregroundPadding),",'''modifier = modifier.fillMaxSize().drawBehind {
+              // The same touch-state drives the button and nearby chassis accent.
+              // No generated bitmaps, disk writes, or repeating animation.
+              val active = pressed.value
+              val w = size.width
+              val h = size.height
+              val d = (size.minDimension - 2 * theme.foregroundPadding.toPx()).coerceAtLeast(0f)
+              val center = Offset(w / 2f, h / 2f)
+              val blue = Color(0xFF00A8FF)
+              val dim = Color(0xFF454E59)
+              if (d > 0f) {
+                  val r = d / 2f + 2.dp.toPx()
+                  val origin = Offset(center.x-r,center.y-r)
+                  val arcSize = Size(2*r,2*r)
+                  if (active) {
+                      for (i in 3 downTo 1) {
+                          drawArc(blue.copy(alpha = 0.10f), 18f, 144f, false,
+                              topLeft = origin, size = arcSize,
+                              style = Stroke(width = (i*2).dp.toPx(), cap = StrokeCap.Round))
+                      }
+                  }
+                  drawArc(if (active) blue else dim, 18f, 144f, false,
+                      topLeft = origin, size = arcSize,
+                      style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round))
+                  // A second, physically separated accent on the control surround.
+                  val y = h - 1.5.dp.toPx()
+                  if (active) drawLine(blue.copy(alpha = 0.18f), Offset(w*.27f,y), Offset(w*.73f,y), 4.dp.toPx(), StrokeCap.Round)
+                  drawLine(if (active) blue else dim, Offset(w*.27f,y), Offset(w*.73f,y), 1.dp.toPx(), StrokeCap.Round)
+              }
+          }.padding(theme.foregroundPadding),''')
+          PY
       - name: Package the single native core
         shell: bash
         run: |
@@ -83,14 +130,14 @@ jobs:
           mkdir -p out
           apk=$(find lemuroid-app/build/outputs/apk/freeDynamic/release -name '*.apk' -print -quit)
           test -n "$apk"
-          cp "$apk" out/Primaretro_Graphite_mGBA_ARM64.apk
-          apk=out/Primaretro_Graphite_mGBA_ARM64.apk
+          cp "$apk" out/Primaretro_Graphite_V12_mGBA_ARM64.apk
+          apk=out/Primaretro_Graphite_V12_mGBA_ARM64.apk
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
           "$signer" verify --verbose "$apk"
           python3 - <<'PY'
           import zipfile
           from pathlib import Path
-          p=Path("out/Primaretro_Graphite_mGBA_ARM64.apk")
+          p=Path("out/Primaretro_Graphite_V12_mGBA_ARM64.apk")
           with zipfile.ZipFile(p) as z:
               native=[n for n in z.namelist() if n.startswith("lib/") and n.endswith(".so")]
               assert native and all(n.startswith("lib/arm64-v8a/") for n in native), native
@@ -100,7 +147,7 @@ jobs:
           sha256sum "$apk" > out/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Primaretro-Graphite-mGBA-ARM64
+          name: Primaretro-Graphite-V12-mGBA-ARM64
           path: out/
           retention-days: 14
           if-no-files-found: error
