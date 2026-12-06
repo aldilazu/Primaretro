@@ -1,0 +1,2 @@
+# V16 transparent GBA skins
+Six variants, 12 shells and 300 control-state sprites. New touch positions match the reference geometry. The GBA viewport retains its native 3:2 ratio inside the bezel. Older custom GBA profiles are kept separately; the new geometry starts with built-in presets. Other consoles, package ID and save data are unchanged. Publish the ZIP as release tag v16-skin to trigger the build, or run the workflow manually after upload. SHA-256: 938fa8c6273a68c9f0b2889d386b584b692fb34c94b341f6ae5350e7759038fb.
