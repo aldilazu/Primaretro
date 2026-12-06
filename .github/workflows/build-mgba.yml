@@ -1,0 +1,116 @@
+name: Primaretro Graphite - mGBA ARM64
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/build-mgba.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Swordfish90/Lemuroid
+          ref: 3625bc121d5d79fd4b80ce930fb0f3236c9334e8
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Apply isolated GBA-only storage and Graphite palette changes
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          def edit(path, old, new):
+              p=Path(path)
+              s=p.read_text()
+              assert s.count(old)==1, (path, old, s.count(old))
+              p.write_text(s.replace(old,new,1))
+          app='lemuroid-app'
+          mobile=app+'/src/main/java/com/swordfish/lemuroid/app/'
+          shared='retrograde-app-shared/src/main/java/com/swordfish/lemuroid/lib/'
+          g=app+'/build.gradle.kts'
+          edit(g,'applicationId = "com.swordfish.lemuroid"','applicationId = "com.aldilazu.primaretro.gba"\n        ndk { abiFilters.add("arm64-v8a") }')
+          edit(g,'versionName = "1.17.0"','versionName = "6.0-mgba-preview"')
+          edit(g,'signingConfig = signingConfigs["release"]','signingConfig = signingConfigs["debug"]')
+          edit(g,'resValue("string", "lemuroid_name", "Lemuroid")','resValue("string", "lemuroid_name", "Primaretro")')
+          edit(g,'isMinifyEnabled = true','isMinifyEnabled = true\n            isShrinkResources = true')
+          gs=shared+'library/GameSystem.kt'
+          edit(gs,'fun all() = SYSTEMS','fun all() = SYSTEMS.filter { it.id == SystemID.GBA }')
+          edit(gs,'for (system in SYSTEMS) {','for (system in all()) {')
+          edit(gs,'return SYSTEMS.flatMap { it.supportedExtensions }','return all().flatMap { it.supportedExtensions }')
+          edit(shared+'storage/local/StorageAccessFrameworkProvider.kt','} else {\n                    val documentUri =','} else if (documentName.endsWith(".gba", ignoreCase = true)) {\n                    val documentUri =')
+          edit(shared+'storage/local/LocalStorageProvider.kt','val newFiles = groups[false] ?: listOf()','val newFiles = (groups[false] ?: listOf()).filter { it.extension.equals("gba", ignoreCase = true) }')
+          cc=shared+'storage/cache/CacheCleaner.kt'
+          edit(cc,'64L.megaBytes()','5L.megaBytes()')
+          edit(cc,'10L.gigaBytes()','5L.megaBytes()')
+          edit(cc,'while (spaceToBeDeleted > 0) {','while (spaceToBeDeleted > 0 && cacheFiles.isNotEmpty()) {')
+          covers=mobile+'shared/covers/CoverUtils.kt'
+          edit(covers,'.diskCachePolicy(CachePolicy.ENABLED)','.diskCachePolicy(CachePolicy.DISABLED)\n            .networkCachePolicy(CachePolicy.DISABLED)')
+          edit(covers,'.maxSizePercent(0.20)\n                    .build(),','.maxSizeBytes(1024L * 1024L)\n                    .build(),')
+          theme=mobile+'mobile/shared/compose/ui/LemuroidTheme.kt'
+          edit(theme,'val dynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S','val dynamicColor = false')
+          edit(theme,'MaterialTheme(colorScheme = colors) {','MaterialTheme(colorScheme = colors.copy(\n        primary = androidx.compose.ui.graphics.Color(0xFF9FB9DA),\n        background = androidx.compose.ui.graphics.Color(0xFF101216),\n        onBackground = androidx.compose.ui.graphics.Color(0xFFE5E8ED),\n        surface = androidx.compose.ui.graphics.Color(0xFF1C2027),\n        onSurface = androidx.compose.ui.graphics.Color(0xFFE5E8ED),\n    )) {')
+          pad='lemuroid-touchinput/src/main/java/com/swordfish/touchinput/radial/LemuroidPadTheme.kt'
+          edit(pad,'private val icons = gray(0.0f, 0.50f)','private val icons = gray(0.90f, 0.95f)')
+          edit(pad,'private val level3Fill = gray(1.0f, 0.50f)','private val level3Fill = gray(0.20f, 0.95f)')
+          edit(pad,'private val level3FillPressed = gray(0.0f, 0.50f)','private val level3FillPressed = gray(0.09f, 1.0f)')
+          edit(pad,'val level3ShadowWidth = 4.dp','val level3ShadowWidth = 0.dp')
+          edit(pad,'val level2ShadowWidth = 4.dp','val level2ShadowWidth = 0.dp')
+          updater='lemuroid-app-ext-free/src/main/java/com/swordfish/lemuroid/ext/feature/core/CoreUpdaterImpl.kt'
+          edit(updater,'coreIDs.asFlow()','coreIDs.filter { it == CoreID.MGBA }.asFlow()')
+          edit(updater,'findBundledLibrary(context, coreID) ?: downloadCoreFromGithub(coreID)','checkNotNull(findBundledLibrary(context, coreID)) { "Bundled mGBA core missing" }')
+          PY
+      - name: Package the single native core
+        shell: bash
+        run: |
+          dest=lemuroid-app/src/main/jniLibs/arm64-v8a
+          mkdir -p "$dest"
+          src=lemuroid-cores/lemuroid_core_mgba/src/main/jniLibs/arm64-v8a/libmgba_libretro_android.so
+          test -s "$src"
+          readelf -h "$src" | grep -q AArch64
+          cp "$src" "$dest/"
+      - name: Compile signed test APK
+        run: bash gradlew --no-daemon :lemuroid-app:assembleFreeDynamicRelease
+      - name: Verify engine and APK signature
+        shell: bash
+        run: |
+          mkdir -p out
+          apk=$(find lemuroid-app/build/outputs/apk/freeDynamic/release -name '*.apk' -print -quit)
+          test -n "$apk"
+          cp "$apk" out/Primaretro_Graphite_mGBA_ARM64.apk
+          apk=out/Primaretro_Graphite_mGBA_ARM64.apk
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          "$signer" verify --verbose "$apk"
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          p=Path("out/Primaretro_Graphite_mGBA_ARM64.apk")
+          with zipfile.ZipFile(p) as z:
+              native=[n for n in z.namelist() if n.startswith("lib/") and n.endswith(".so")]
+              assert native and all(n.startswith("lib/arm64-v8a/") for n in native), native
+              assert [n for n in native if n.endswith("_libretro_android.so")]==["lib/arm64-v8a/libmgba_libretro_android.so"], native
+              print("APK bytes:",p.stat().st_size)
+          PY
+          sha256sum "$apk" > out/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Primaretro-Graphite-mGBA-ARM64
+          path: out/
+          retention-days: 14
+          if-no-files-found: error
+      - name: Preserve corresponding patched source
+        if: always()
+        run: |
+          git diff > /tmp/primaretro-graphite.patch
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Primaretro-source-patch
+          path: /tmp/primaretro-graphite.patch
+          retention-days: 14
