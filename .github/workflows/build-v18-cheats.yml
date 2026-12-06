@@ -1,0 +1,173 @@
+name: Primaretro V18 D-pad and cheats ARM64
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/build-v18-cheats.yml', 'v18/**']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: lemuroid
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: primaretro-config
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Swordfish90/Lemuroid
+          path: lemuroid
+          ref: 3625bc121d5d79fd4b80ce930fb0f3236c9334e8
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: libretro/libretro-database
+          ref: 5be9953e8eeb78db39ae269e8db40aadb03843f0
+          path: cheat-db
+          sparse-checkout: |
+            cht
+            LICENSE
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Apply multi-console platform and Graphite palette
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          def edit(path, old, new):
+              p=Path(path)
+              s=p.read_text()
+              assert s.count(old)==1, (path, old, s.count(old))
+              p.write_text(s.replace(old,new,1))
+          app='lemuroid-app'
+          mobile=app+'/src/main/java/com/swordfish/lemuroid/app/'
+          shared='retrograde-app-shared/src/main/java/com/swordfish/lemuroid/lib/'
+          g=app+'/build.gradle.kts'
+          edit(g,'applicationId = "com.swordfish.lemuroid"','applicationId = "com.aldilazu.primaretro.allinone"\n        ndk { abiFilters.add("arm64-v8a") }')
+          edit(g,'versionCode = 252','versionCode = 256')
+          edit(g,'versionName = "1.17.0"','versionName = "18.0-dpad-cheats"')
+          edit(g,'signingConfig = signingConfigs["release"]','signingConfig = signingConfigs["debug"]')
+          edit(g,'resValue("string", "lemuroid_name", "Lemuroid")','resValue("string", "lemuroid_name", "Primaretro")')
+          edit(g,'isMinifyEnabled = true','isMinifyEnabled = true\n            isShrinkResources = true')
+          gs=shared+'library/GameSystem.kt'
+          edit(gs,'fun all() = SYSTEMS','fun all() = SYSTEMS.filter { it.id in setOf(SystemID.NES, SystemID.SNES, SystemID.GENESIS, SystemID.GB, SystemID.GBC, SystemID.GBA, SystemID.SMS, SystemID.NDS, SystemID.GG, SystemID.ATARI2600, SystemID.PSX, SystemID.PC_ENGINE, SystemID.LYNX, SystemID.ATARI7800, SystemID.SEGACD, SystemID.NGP, SystemID.WS, SystemID.WSC) }')
+          edit(gs,'for (system in SYSTEMS) {','for (system in all()) {')
+          edit(gs,'return SYSTEMS.flatMap { it.supportedExtensions }','return all().flatMap { it.supportedExtensions }')
+          cc=shared+'storage/cache/CacheCleaner.kt'
+          edit(cc,'64L.megaBytes()','5L.megaBytes()')
+          edit(cc,'10L.gigaBytes()','5L.megaBytes()')
+          edit(cc,'while (spaceToBeDeleted > 0) {','while (spaceToBeDeleted > 0 && cacheFiles.isNotEmpty()) {')
+          covers=mobile+'shared/covers/CoverUtils.kt'
+          edit(covers,'.diskCachePolicy(CachePolicy.ENABLED)','.diskCachePolicy(CachePolicy.DISABLED)\n            .networkCachePolicy(CachePolicy.DISABLED)')
+          edit(covers,'.maxSizePercent(0.20)\n                    .build(),','.maxSizeBytes(1024L * 1024L)\n                    .build(),')
+          theme=mobile+'mobile/shared/compose/ui/LemuroidTheme.kt'
+          edit(theme,'val dynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S','val dynamicColor = false')
+          edit(theme,'MaterialTheme(colorScheme = colors) {','MaterialTheme(colorScheme = colors.copy(\n        primary = androidx.compose.ui.graphics.Color(0xFF9FB9DA),\n        background = androidx.compose.ui.graphics.Color(0xFF101216),\n        onBackground = androidx.compose.ui.graphics.Color(0xFFE5E8ED),\n        surface = androidx.compose.ui.graphics.Color(0xFF1C2027),\n        onSurface = androidx.compose.ui.graphics.Color(0xFFE5E8ED),\n    )) {')
+          pad='lemuroid-touchinput/src/main/java/com/swordfish/touchinput/radial/LemuroidPadTheme.kt'
+          edit(pad,'private val icons = gray(0.0f, 0.50f)','private val icons = gray(0.90f, 0.95f)')
+          edit(pad,'private val level3Fill = gray(1.0f, 0.50f)','private val level3Fill = gray(0.20f, 0.95f)')
+          edit(pad,'private val level3FillPressed = gray(0.0f, 0.50f)','private val level3FillPressed = gray(0.09f, 1.0f)')
+          edit(pad,'val level3ShadowWidth = 4.dp','val level3ShadowWidth = 0.dp')
+          edit(pad,'val level2ShadowWidth = 4.dp','val level2ShadowWidth = 0.dp')
+          updater='lemuroid-app-ext-free/src/main/java/com/swordfish/lemuroid/ext/feature/core/CoreUpdaterImpl.kt'
+          PY
+      - name: Apply separate console skin profiles
+        run: python3 ../primaretro-config/v14/apply.py
+      - name: Integrate verified V13 GBA renderer and skins
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v13-skin --repo "$GITHUB_REPOSITORY" --pattern Primaretro_V13_Renderer_Source.zip --dir /tmp
+          echo '2bec42e0188512d964feb3c15b853f6aa49be58d0fec4b410179237ab9e7ada5  /tmp/Primaretro_V13_Renderer_Source.zip' | sha256sum -c -
+          unzip -q /tmp/Primaretro_V13_Renderer_Source.zip -d /tmp
+          python3 /tmp/Primaretro_V13_Source/apply_patch.py "$PWD"
+          python3 ../primaretro-config/v15/integrate.py
+      - name: Install V16 separated skin assets and new touch geometry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v16-skin --repo "$GITHUB_REPOSITORY" --pattern Primaretro_V16_GBA_Skin_Assets.zip --dir /tmp
+          echo '938fa8c6273a68c9f0b2889d386b584b692fb34c94b341f6ae5350e7759038fb  /tmp/Primaretro_V16_GBA_Skin_Assets.zip' | sha256sum -c -
+          rm -rf lemuroid-app/src/main/assets/primaretro_skin
+          unzip -q /tmp/Primaretro_V16_GBA_Skin_Assets.zip -d lemuroid-app/src/main/assets
+          python3 ../primaretro-config/v16/apply.py
+      - name: Apply V17 fullscreen, button depth and haptics
+        run: |
+          python3 -m venv /tmp/primaretro-v17-venv
+          /tmp/primaretro-v17-venv/bin/pip install Pillow==11.3.0
+          /tmp/primaretro-v17-venv/bin/python ../primaretro-config/v17/apply.py
+      - name: Apply V18 D-pad and cheat menu
+        run: python3 ../primaretro-config/v18/apply.py
+      - name: Bundle licensed offline cheat database
+        run: python3 ../primaretro-config/v18/build_database.py
+      - name: Bundle supported ARM64 cores
+        shell: bash
+        run: |
+          dest=lemuroid-app/src/main/jniLibs/arm64-v8a
+          mkdir -p "$dest"
+          for core in mgba gambatte fceumm snes9x genesis_plus_gx pcsx_rearmed melonds desmume stella prosystem handy mednafen_pce_fast mednafen_ngp mednafen_wswan; do
+            src="lemuroid-cores/lemuroid_core_${core}/src/main/jniLibs/arm64-v8a/lib${core}_libretro_android.so"
+            test -s "$src"
+            readelf -h "$src" | grep -q AArch64
+            cp "$src" "$dest/"
+          done
+      - name: Compile signed test APK
+        run: bash gradlew --no-daemon :lemuroid-app:assembleFreeDynamicRelease
+      - name: Verify native libraries and APK signature
+        shell: bash
+        run: |
+          mkdir -p ../out
+          apk=$(find lemuroid-app/build/outputs/apk/freeDynamic/release -name '*.apk' -print -quit)
+          test -n "$apk"
+          cp "$apk" ../out/Primaretro_V18_Cheats_ARM64.apk
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          "$signer" verify --verbose ../out/Primaretro_V18_Cheats_ARM64.apk
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("../out/Primaretro_V18_Cheats_ARM64.apk") as z:
+              names=z.namelist()
+              import json
+              counts=json.loads(z.read("assets/primaretro_cheats/manifest.json"))
+              assert "assets/primaretro_cheats/LICENSE.txt" in names
+              for sid, entry in counts.items():
+                  assert f"assets/primaretro_cheats/{sid}/index.json" in names
+                  assert len(json.loads(z.read(f"assets/primaretro_cheats/{sid}/index.json")))==entry["games"]
+              print("Offline database counts:",counts)
+              for v in ('original','smokegray','atomicpurple','firered','leafgreen','waveblue'):
+                  for o in ('portrait','landscape'):
+                      prefix=f'assets/primaretro_skin/v16/{v}/{o}/'
+                      for b in ('background','a','b','l','r','start','select','menu','fast','cross'):
+                          assert prefix+b+'.png' in names, (v,o,b)
+                      for b in ('a','b','l','r','start','select','menu','fast'):
+                          assert prefix+b+'_pressed.png' in names
+                      for d in ('u','d','l','r','ul','ur','dl','dr'):
+                          assert prefix+'cross_'+d+'.png' in names
+              for core in "mgba gambatte fceumm snes9x genesis_plus_gx pcsx_rearmed melonds desmume stella prosystem handy mednafen_pce_fast mednafen_ngp mednafen_wswan".split():
+                  assert f"lib/arm64-v8a/lib{core}_libretro_android.so" in names, core
+              assert all(x.startswith("lib/arm64-v8a/") for x in names if x.startswith("lib/") and x.endswith(".so"))
+          PY
+          cd ../out && sha256sum *.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Primaretro-V18-Cheats-ARM64
+          path: out/
+          if-no-files-found: error
+      - name: Preserve source changes
+        if: always()
+        run: |
+          git add -N . || true
+          git diff > ../primaretro-v18.patch
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Primaretro-V18-source-patch
+          path: primaretro-v18.patch
