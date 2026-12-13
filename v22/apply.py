@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """
-PrimaRetro V22 — Tahap 2.5: Custom Adreno 619 Mesa Turnip (axfl3-007 PGO) + libadrenotools + KGSL Turbo
-di level C++ omni-libretrodroid, plus optimasi Tahap 1 & 2 (PS2 ARMSX2, Wii/GC Dolphin, Anti-Bloat Cache).
-Prinsip: Nol speed hack; murni rekayasa driver GPU Vulkan, compiler ARMv8.2-A, dan arsitektur engine.
+PrimaRetro V22 — Tahap 2.5 (Audited & Hardened):
+- Custom Adreno 619 Mesa Turnip (axfl3-007 PGO) + libadrenotools + KGSL Turbo + GPU probe fallback
+- PS2 (ARMSX2): Native Vulkan (Turnip) + MTVU + Instant VU1 + pure EE timing (ee_cycle_skip=disabled)
+- Wii/GC (Dolphin): Native Vulkan (Turnip) + Async Ubershaders (mode "2"), keeping fastmem/dual-core
+  disabled by default to prevent Android ART SIGSEGV & Libretro retro_run deadlocks.
+- Anti-Bloat Storage: 256 MB lean cache limit.
 Run from the checked-out Omnidroid root directory.
 """
 import shutil
@@ -21,13 +24,13 @@ def main() -> None:
     script_dir = Path(__file__).resolve().parent
     app_gradle = cwd / "omnidroid-app/build.gradle.kts"
 
-    # 1. Rebrand to Primaretro V22 Stage 2.5 (ARM64 Vulkan + Custom Adreno Turnip axfl3-007)
+    # 1. Rebrand to Primaretro V22 Stage 2.5 Audited (ARM64 Vulkan + Custom Adreno Turnip axfl3-007)
     edit(app_gradle, 'applicationId = "com.omnidroid"', 'applicationId = "com.aldilazu.primaretro.allinone"')
-    edit(app_gradle, "versionCode = 400", "versionCode = 424")
+    edit(app_gradle, "versionCode = 400", "versionCode = 425")
     edit(
         app_gradle,
         'versionName = "4.0.0" // Keep in sync with OmnidroidCores when you cut version tags',
-        'versionName = "22.3-stage2.5-turnip-adreno619"',
+        'versionName = "22.3.1-stage2.5-turnip-audited"',
     )
     edit(app_gradle, 'resValue("string", "omnidroid_name", "Omnidroid")', 'resValue("string", "omnidroid_name", "Primaretro")')
     edit(app_gradle, 'buildConfigField("boolean", "GITHUB_UPDATES", "true")', 'buildConfigField("boolean", "GITHUB_UPDATES", "false")')
@@ -204,7 +207,7 @@ endif()""",
         "    primaretroLoadVulkanDeviceSymbols(dev);\n",
     )
 
-    # 5. Pure Architectural Hardware Defaults (ZERO speed hacks)
+    # 5. Pure Architectural Hardware Defaults (ZERO speed hacks, crash-audited)
     game_sys = cwd / "retrograde-app-shared/src/main/java/com/omnidroid/lib/library/GameSystem.kt"
 
     # 5a. [Tahap 1] PSP (PPSSPP): Native Vulkan + JIT + Fast Memory
@@ -228,7 +231,7 @@ endif()""",
                                 ),""",
     )
 
-    # 5b. [Tahap 2 — PS2 ARMSX2]: Native Vulkan + Pure EE Timing (disable upstream mild cycle-skip hack)
+    # 5b. [Tahap 2 — PS2 ARMSX2]: Native Vulkan (Turnip) + Pure EE Timing (disable upstream mild cycle-skip hack)
     edit(
         game_sys,
         'CoreVariable("armsx2_renderer", "OpenGL"),',
@@ -240,7 +243,10 @@ endif()""",
         'CoreVariable("armsx2_ee_cycle_skip", "disabled"),',
     )
 
-    # 5c. [Tahap 2 — Wii & GameCube Dolphin]: Native Vulkan + Fastmem + Dual-Core + Async Ubershaders
+    # 5c. [Tahap 2 Audited — Wii & GameCube Dolphin]:
+    # Native Vulkan (backed by Mesa Turnip axfl3-007 on Adreno) + Asynchronous Ubershaders (mode "2").
+    # Keep dolphin_fastmem & dolphin_main_cpu_thread disabled by default to avoid Android ART SIGSEGV
+    # and Libretro retro_run thread deadlocks.
     dolphin_old = """                                    CoreVariable("dolphin_renderer", "Hardware"),
                                     CoreVariable("dolphin_graphics_api", "OpenGL"),
                                     CoreVariable("dolphin_call_back_audio_method", "0"),
@@ -256,8 +262,8 @@ endif()""",
     dolphin_new = """                                    CoreVariable("dolphin_renderer", "Hardware"),
                                     CoreVariable("dolphin_graphics_api", "Vulkan"),
                                     CoreVariable("dolphin_call_back_audio_method", "0"),
-                                    CoreVariable("dolphin_fastmem", "enabled"),
-                                    CoreVariable("dolphin_main_cpu_thread", "enabled"),
+                                    CoreVariable("dolphin_fastmem", "disabled"),
+                                    CoreVariable("dolphin_main_cpu_thread", "disabled"),
                                     CoreVariable("dolphin_efb_to_texture", "enabled"),
                                     CoreVariable("dolphin_xfb_to_texture_enable", "enabled"),
                                     CoreVariable("dolphin_immediate_xfb", "enabled"),
@@ -280,7 +286,7 @@ endif()""",
     }""",
     )
 
-    print("PrimaRetro V22 Stage 2.5 (libadrenotools + Mesa Turnip axfl3-007 PGO + KGSL Turbo + PS2/Wii Vulkan) applied cleanly!")
+    print("PrimaRetro V22 Stage 2.5 Audited (Turnip axfl3-007 + Crash-Safe Dolphin Vulkan/AsyncUbershaders + PS2 ARMSX2) applied cleanly!")
 
 
 if __name__ == "__main__":
