@@ -29,25 +29,12 @@ jobs:
           from pathlib import Path
           p = Path("pcsx2/GS/Renderers/Vulkan/VKLibretro.cpp")
           txt = p.read_text(encoding="utf-8")
-          old = """\tstatic VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL vkGetInstanceProcAddr_libretro(
-\t\tVkInstance instance, const char* pName)
-\t{
-\t\tPFN_vkVoidFunction fptr = s_vkGetInstanceProcAddr_org(instance, pName);
-\t\tif (!fptr)
-\t\t\treturn fptr;
-\t\treturn Intercept(fptr, pName);
-\t}"""
-          new = """\tstatic VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL vkGetInstanceProcAddr_libretro(
-\t\tVkInstance instance, const char* pName)
-\t{
-\t\t// PrimaRetro Turnip Fix: always resolve through the frontend's negotiated
-\t\t// get_instance_proc_addr (Mesa Turnip via libadrenotools) instead of system libvulkan.so.
-\t\tPFN_vkGetInstanceProcAddr orig = Init.get_instance_proc_addr ? Init.get_instance_proc_addr : s_vkGetInstanceProcAddr_org;
-\t\tPFN_vkVoidFunction fptr = orig(instance, pName);
-\t\tif (!fptr)
-\t\t\treturn fptr;
-\t\treturn Intercept(fptr, pName);
-\t}"""
+          old = "\t\tPFN_vkVoidFunction fptr = s_vkGetInstanceProcAddr_org(instance, pName);"
+          new = (
+              "\t\t// PrimaRetro Turnip Fix: honor frontend negotiated get_instance_proc_addr (Mesa Turnip)\n"
+              "\t\tPFN_vkGetInstanceProcAddr orig = Init.get_instance_proc_addr ? Init.get_instance_proc_addr : s_vkGetInstanceProcAddr_org;\n"
+              "\t\tPFN_vkVoidFunction fptr = orig(instance, pName);"
+          )
           assert txt.count(old) == 1, "VKLibretro.cpp anchor not found!"
           p.write_text(txt.replace(old, new, 1), encoding="utf-8")
           print("Patched ARMSX2 VKLibretro.cpp cleanly for 100% pure Turnip handoff!")
