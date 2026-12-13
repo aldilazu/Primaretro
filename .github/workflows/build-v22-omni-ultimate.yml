@@ -99,6 +99,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          path: primaretro-config
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
           repository: azahar-emu/azahar
           path: azahar
           submodules: recursive
@@ -110,74 +114,21 @@ jobs:
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y ninja-build llvm
       - name: Patch Azahar for Async Vulkan Shader Compilation + LibRetro exposure
         working-directory: azahar
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-
-          # 1. Enable async_shader_compilation by default in settings.h
-          sh = Path("src/common/settings.h")
-          sh_txt = sh.read_text(encoding="utf-8")
-          old_sh = "SwitchableSetting<bool> async_shader_compilation{false, Keys::async_shader_compilation};"
-          new_sh = "SwitchableSetting<bool> async_shader_compilation{true, Keys::async_shader_compilation};"
-          assert old_sh in sh_txt, "async_shader_compilation anchor not found in settings.h!"
-          sh.write_text(sh_txt.replace(old_sh, new_sh, 1), encoding="utf-8")
-
-          # 2. Expose citra_async_shader_compilation in core_settings.cpp
-          cs = Path("src/citra_libretro/core_settings.cpp")
-          cs_txt = cs.read_text(encoding="utf-8")
-
-          old_key = 'static constexpr const char* use_disk_shader_cache = citra_setting(BaseKeys::use_disk_shader_cache);'
-          new_key = (
-              'static constexpr const char* use_disk_shader_cache = citra_setting(BaseKeys::use_disk_shader_cache);
-'
-              'static constexpr const char* async_shader_compilation = "citra_async_shader_compilation";'
-          )
-          assert old_key in cs_txt, "use_disk_shader_cache key anchor not found!"
-          cs_txt = cs_txt.replace(old_key, new_key, 1)
-
-          old_opt = '''    {
-        config::graphics::use_disk_shader_cache,'''
-          new_opt = '''    {
-        config::graphics::async_shader_compilation,
-        "Async Shader Compilation",
-        "Async Shader Compilation",
-        "Compile Vulkan graphics shaders asynchronously in background threads to eliminate stutter.",
-        nullptr,
-        config::category::graphics,
-        {
-            { config::enabled, "Enabled" },
-            { config::disabled, "Disabled" },
-            { nullptr, nullptr }
-        },
-        config::enabled
-    },
-    {
-        config::graphics::use_disk_shader_cache,'''
-          assert old_opt in cs_txt, "use_disk_shader_cache option anchor not found!"
-          cs_txt = cs_txt.replace(old_opt, new_opt, 1)
-
-          old_parse = '    Settings::values.use_disk_shader_cache ='
-          new_parse = (
-              '    Settings::values.async_shader_compilation =
-'
-              '        LibRetro::FetchVariable(config::graphics::async_shader_compilation, config::enabled) ==
-'
-              '        config::enabled;
-
-'
-              '    Settings::values.use_disk_shader_cache ='
-          )
-          assert old_parse in cs_txt, "use_disk_shader_cache parse anchor not found!"
-          cs_txt = cs_txt.replace(old_parse, new_parse, 1)
-
-          cs.write_text(cs_txt, encoding="utf-8")
-          print("Patched Azahar cleanly for Async Shader Compilation!")
-          PY
+        run: python3 ../primaretro-config/v22/patch_azahar.py
       - name: Build Async-Shader Azahar libretro core (ARMv8.2-A + FP16 + DotProd)
         working-directory: azahar
         run: |
           NDK="$ANDROID_NDK_LATEST_HOME"
-          cmake -S . -B build -G Ninja             -DENABLE_LIBRETRO=ON             -DANDROID_ABI=arm64-v8a             -DANDROID_PLATFORM=android-21             -DANDROID_STL=c++_static             -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake"             -DCMAKE_BUILD_TYPE=Release             -DENABLE_LTO=ON             -DCMAKE_C_FLAGS_INIT="-O3 -march=armv8.2-a+fp16+dotprod"             -DCMAKE_CXX_FLAGS_INIT="-O3 -march=armv8.2-a+fp16+dotprod"
+          cmake -S . -B build -G Ninja \
+            -DENABLE_LIBRETRO=ON \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-21 \
+            -DANDROID_STL=c++_static \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DENABLE_LTO=ON \
+            -DCMAKE_C_FLAGS_INIT="-O3 -march=armv8.2-a+fp16+dotprod" \
+            -DCMAKE_CXX_FLAGS_INIT="-O3 -march=armv8.2-a+fp16+dotprod"
           cmake --build build --target azahar_libretro --parallel "$(nproc)"
           SO=$(find build -name '*azahar_libretro*.so' -print -quit)
           test -n "$SO"
