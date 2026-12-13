@@ -1,29 +1,31 @@
 #!/usr/bin/env python3
 """
-PrimaRetro V22 — Tahap 1: Fondasi Engine Bersih (Tanpa Speed Hack) + Optimasi C++ ARMv8.2-A.
+PrimaRetro V22 — Tahap 1 + Tahap 2 (Prioritas #1: PS2 ARMSX2 & Wii/GC Dolphin + Anti-Bloat Cache).
+Prinsip: Nol speed hack yang mengorbankan akurasi visual; murni optimasi arsitektur engine,
+compiler ARMv8.2-A, Vulkan native, hardware MMU fastmem, dual-core threading, dan Async Ubershaders.
 Run from the checked-out Omnidroid root directory.
 """
 from pathlib import Path
 
 
-def edit(path: Path, old: str, new: str) -> None:
+def edit(path: Path, old: str, new: str, expected: int = 1) -> None:
     text = path.read_text(encoding="utf-8")
     count = text.count(old)
-    assert count == 1, f"Expected 1 occurrence in {path}, found {count}:\n{old[:160]}"
-    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+    assert count == expected, f"Expected {expected} occurrence(s) in {path}, found {count}:\n{old[:160]}"
+    path.write_text(text.replace(old, new, expected), encoding="utf-8")
 
 
 def main() -> None:
     cwd = Path.cwd()
     app_gradle = cwd / "omnidroid-app/build.gradle.kts"
 
-    # 1. Rebrand to Primaretro V22 Stage 1 (ARM64 Vulkan)
+    # 1. Rebrand to Primaretro V22 Stage 2 (ARM64 Vulkan — PS2 & Wii Optimized)
     edit(app_gradle, 'applicationId = "com.omnidroid"', 'applicationId = "com.aldilazu.primaretro.allinone"')
-    edit(app_gradle, "versionCode = 400", "versionCode = 422")
+    edit(app_gradle, "versionCode = 400", "versionCode = 423")
     edit(
         app_gradle,
         'versionName = "4.0.0" // Keep in sync with OmnidroidCores when you cut version tags',
-        'versionName = "22.1-stage1-vulkan"',
+        'versionName = "22.2-stage2-ps2-wii"',
     )
     edit(app_gradle, 'resValue("string", "omnidroid_name", "Omnidroid")', 'resValue("string", "omnidroid_name", "Primaretro")')
     edit(app_gradle, 'buildConfigField("boolean", "GITHUB_UPDATES", "true")', 'buildConfigField("boolean", "GITHUB_UPDATES", "false")')
@@ -53,10 +55,10 @@ def main() -> None:
         "endif()",
     )
 
-    # 4. Clean hardware Vulkan defaults (ZERO speed hacks that degrade visual accuracy)
+    # 4. Pure Architectural Hardware Defaults (ZERO speed hacks)
     game_sys = cwd / "retrograde-app-shared/src/main/java/com/omnidroid/lib/library/GameSystem.kt"
 
-    # 4a. PSP: Pure native Vulkan + JIT + Fast Memory (no resolution/effect hacks)
+    # 4a. [Tahap 1] PSP (PPSSPP): Native Vulkan + JIT + Fast Memory
     edit(
         game_sys,
         """                        SystemCoreConfig(
@@ -77,14 +79,63 @@ def main() -> None:
                                 ),""",
     )
 
-    # 4b. PS2 (ARMSX2): Pure native Vulkan renderer default (no extra hacks)
+    # 4b. [Tahap 2 — PS2 ARMSX2]: Native Vulkan + Pure EE Timing (disable upstream mild cycle-skip hack)
+    # Keeps MTVU (multi-threaded VU1) & Instant VU1 enabled for real multi-core performance.
     edit(
         game_sys,
         'CoreVariable("armsx2_renderer", "OpenGL"),',
         'CoreVariable("armsx2_renderer", "Vulkan"),',
     )
+    edit(
+        game_sys,
+        'CoreVariable("armsx2_ee_cycle_skip", "mild"),',
+        'CoreVariable("armsx2_ee_cycle_skip", "disabled"),',
+    )
 
-    print("PrimaRetro V22 Stage 1 (clean Vulkan + ARMv8.2-A -O3 -flto, zero speed hacks) applied cleanly!")
+    # 4c. [Tahap 2 — Wii & GameCube Dolphin]: Native Vulkan + Hardware MMU Fastmem
+    # + Dual-Core CPU/GPU Threading + Asynchronous Ubershaders (mode "2": zero frame-skip, zero stutter).
+    # Both GameCube and Wii share the exact same 12-line Dolphin defaultSettings block (expected=2).
+    dolphin_old = """                                    CoreVariable("dolphin_renderer", "Hardware"),
+                                    CoreVariable("dolphin_graphics_api", "OpenGL"),
+                                    CoreVariable("dolphin_call_back_audio_method", "0"),
+                                    CoreVariable("dolphin_fastmem", "disabled"),
+                                    CoreVariable("dolphin_main_cpu_thread", "disabled"),
+                                    CoreVariable("dolphin_efb_to_texture", "enabled"),
+                                    CoreVariable("dolphin_xfb_to_texture_enable", "enabled"),
+                                    CoreVariable("dolphin_immediate_xfb", "enabled"),
+                                    CoreVariable("dolphin_defer_efb_copies", "enabled"),
+                                    CoreVariable("dolphin_wait_for_shaders", "disabled"),
+                                    CoreVariable("dolphin_texture_cache_accuracy", "512"),
+                                    CoreVariable("dolphin_shader_compilation_mode", "0"),"""
+    dolphin_new = """                                    CoreVariable("dolphin_renderer", "Hardware"),
+                                    CoreVariable("dolphin_graphics_api", "Vulkan"),
+                                    CoreVariable("dolphin_call_back_audio_method", "0"),
+                                    CoreVariable("dolphin_fastmem", "enabled"),
+                                    CoreVariable("dolphin_main_cpu_thread", "enabled"),
+                                    CoreVariable("dolphin_efb_to_texture", "enabled"),
+                                    CoreVariable("dolphin_xfb_to_texture_enable", "enabled"),
+                                    CoreVariable("dolphin_immediate_xfb", "enabled"),
+                                    CoreVariable("dolphin_defer_efb_copies", "enabled"),
+                                    CoreVariable("dolphin_wait_for_shaders", "disabled"),
+                                    CoreVariable("dolphin_texture_cache_accuracy", "512"),
+                                    CoreVariable("dolphin_shader_compilation_mode", "2"),"""
+    edit(game_sys, dolphin_old, dolphin_new, expected=2)
+
+    # 5. [Tahap 2 — Anti-Bloat Storage Protection]: Cap default internal ROM cache to 256 MB
+    # instead of 4% of internal storage (~4 GB on 128 GB devices), so SD/internal ROMs don't bloat app size.
+    cache_cleaner = cwd / "retrograde-app-shared/src/main/java/com/omnidroid/lib/storage/cache/CacheCleaner.kt"
+    edit(
+        cache_cleaner,
+        """    fun getDefaultCacheLimit(): Long {
+        val defaultCacheSize = (getInternalMemorySize() * 0.04f).roundToLong()
+        return getClosestCacheLimit(defaultCacheSize)
+    }""",
+        """    fun getDefaultCacheLimit(): Long {
+        return 256L.megaBytes()
+    }""",
+    )
+
+    print("PrimaRetro V22 Stage 2 (PS2 ARMSX2 + Wii/GC Dolphin Vulkan/Fastmem/DualCore/AsyncUbershaders + 256MB Lean Cache) applied cleanly!")
 
 
 if __name__ == "__main__":
