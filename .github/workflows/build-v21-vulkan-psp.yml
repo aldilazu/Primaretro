@@ -139,7 +139,7 @@ jobs:
           strings /tmp/ppsspp_core/ppsspp_libretro_android.so | grep -q vkCreateInstance
           cp /tmp/ppsspp_core/ppsspp_libretro_android.so "$dest/libppsspp_libretro_android.so"
       - name: Compile signed test APK (with native Vulkan liblibretrodroid.so)
-        run: bash gradlew --no-daemon :lemuroid-app:assembleFreeDynamicRelease
+        run: bash gradlew --no-daemon :lemuroid-app:assembleFreeDynamicRelease || (sleep 20 && bash gradlew --no-daemon :lemuroid-app:assembleFreeDynamicRelease)
       - name: Verify native Vulkan libraries and APK signature
         shell: bash
         run: |
