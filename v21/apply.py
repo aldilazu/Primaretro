@@ -424,7 +424,7 @@ def main() -> None:
 
     psp_zip = v21_dir / "psp_skin_assets.zip"
     assert psp_zip.is_file(), f"Missing {psp_zip}"
-    assets_root = root / "lemuroid-app/src/main/assets"
+    assets_root = cwd / "lemuroid-app/src/main/assets"
     assets_root.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(psp_zip, "r") as zf:
         zf.extractall(assets_root)
