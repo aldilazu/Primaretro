@@ -250,6 +250,173 @@ def main() -> None:
                                 ),""",
     )
 
+
+    # 9. Konsep C (PS5 Minimalist Slate) UI + All-Systems 20% Opacity
+    # 9a. Systems tab: show all supported systems (0-ROM at 20% opacity, non-clickable, default console icons untouched)
+    vm_systems = app_src / "com/swordfish/lemuroid/app/mobile/feature/systems/MetaSystemsViewModel.kt"
+    edit(
+        vm_systems,
+        """                systemCounts.asSequence()
+                    .filter { (_, count) -> count > 0 }
+                    .map { (systemId, count) -> GameSystem.findById(systemId).metaSystemID() to count }
+                    .groupBy { (metaSystemId, _) -> metaSystemId }
+                    .map { (metaSystemId, counts) -> MetaSystemInfo(metaSystemId, counts.sumBy { it.second }) }
+                    .sortedBy { it.getName(appContext) }
+                    .toList()""",
+        """                val countsByMeta =
+                    systemCounts.asSequence()
+                        .filter { (_, count) -> count > 0 }
+                        .map { (systemId, count) -> GameSystem.findById(systemId).metaSystemID() to count }
+                        .groupBy { (metaSystemId, _) -> metaSystemId }
+                        .mapValues { (_, counts) -> counts.sumOf { it.second } }
+
+                GameSystem.all()
+                    .asSequence()
+                    .map { it.metaSystemID() }
+                    .distinct()
+                    .map { metaSystemId ->
+                        MetaSystemInfo(metaSystemId, countsByMeta[metaSystemId] ?: 0)
+                    }
+                    .sortedWith(
+                        compareByDescending<MetaSystemInfo> { it.count > 0 }
+                            .thenBy { it.getName(appContext) },
+                    )
+                    .toList()""",
+    )
+
+    sys_card = app_src / "com/swordfish/lemuroid/app/mobile/shared/compose/ui/LemuroidSystemCard.kt"
+    edit(
+        sys_card,
+        "import androidx.compose.ui.Modifier",
+        "import androidx.compose.ui.Modifier\nimport androidx.compose.ui.draw.alpha",
+    )
+    edit(
+        sys_card,
+        "    val subtitle =\n        remember(system.metaSystem.titleResId) {",
+        "    val subtitle =\n        remember(system.metaSystem.titleResId, system.count) {",
+    )
+    edit(
+        sys_card,
+        """    ElevatedCard(
+        modifier = modifier,
+        onClick = onClick,
+    ) {""",
+        """    ElevatedCard(
+        modifier = modifier.alpha(if (system.count > 0) 1f else 0.20f),
+        onClick = { if (system.count > 0) onClick() },
+    ) {""",
+    )
+
+    # 9b. PS5 Minimalist Slate Dark Palette (Color.kt in release & debug)
+    color_replacements = {
+        "0xFF3EE366": "0xFFE2E8F0",
+        "0xFF003911": "0xFF0A0B0E",
+        "0xFF00531C": "0xFF252A36",
+        "0xFF6BFF84": "0xFFF8FAFC",
+        "0xFFB9CCB5": "0xFFCBD5E1",
+        "0xFF243424": "0xFF0F172A",
+        "0xFF3A4B39": "0xFF2D3342",
+        "0xFFD4E8D0": "0xFFFFFFFF",
+        "0xFFA1CED6": "0xFF94A3B8",
+        "0xFF1F4D53": "0xFF1E222D",
+        "0xFF1A1C19": "0xFF0A0B0E",
+        "0xFFE2E3DD": "0xFFF1F5F9",
+        "0xFF424940": "0xFF1E222D",
+        "0xFFC2C9BD": "0xFF94A3B8",
+        "0xFF8C9389": "0xFF333A4A",
+        "0xFFDDDDDD": "0xFF94A3B8",
+    }
+    for variant in ("release", "debug"):
+        color_kt = cwd / f"lemuroid-app/src/{variant}/java/com/swordfish/lemuroid/app/mobile/shared/compose/ui/Color.kt"
+        if color_kt.exists():
+            ctext = color_kt.read_text(encoding="utf-8")
+            for old_c, new_c in color_replacements.items():
+                ctext = ctext.replace(old_c, new_c)
+            color_kt.write_text(ctext, encoding="utf-8")
+
+    # 9c. Vertical 4:5 Poster Game Cards (LemuroidGameImage.kt & LemuroidGameCard.kt)
+    game_img = app_src / "com/swordfish/lemuroid/app/mobile/shared/compose/ui/LemuroidGameImage.kt"
+    edit(game_img, ".aspectRatio(1.0f),", ".aspectRatio(0.80f),")
+
+    game_card = app_src / "com/swordfish/lemuroid/app/mobile/shared/compose/ui/LemuroidGameCard.kt"
+    edit(
+        game_card,
+        "import androidx.compose.material3.ElevatedCard",
+        "import androidx.compose.foundation.shape.RoundedCornerShape\nimport androidx.compose.material3.ElevatedCard\nimport androidx.compose.ui.unit.dp",
+    )
+    edit(
+        game_card,
+        """    ElevatedCard(
+        modifier = modifier,
+    ) {""",
+        """    ElevatedCard(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+    ) {""",
+    )
+
+    # 9d. Clean Borderless Games List with Soft-Rounded 10dp Thumbnails (no left accent line)
+    small_img = app_src / "com/swordfish/lemuroid/app/mobile/shared/compose/ui/LemuroidSmallGameImage.kt"
+    edit(
+        small_img,
+        "import androidx.compose.ui.Modifier",
+        "import androidx.compose.foundation.shape.RoundedCornerShape\nimport androidx.compose.ui.Modifier\nimport androidx.compose.ui.draw.clip",
+    )
+    edit(
+        small_img,
+        "                .aspectRatio(1.0f)\n                .background(",
+        "                .aspectRatio(1.0f)\n                .clip(RoundedCornerShape(10.dp))\n                .background(",
+    )
+
+    list_row = app_src / "com/swordfish/lemuroid/app/mobile/shared/compose/ui/LemuroidGameListRow.kt"
+    edit(
+        list_row,
+        """            LemuroidSmallGameImage(
+                modifier =
+                    Modifier
+                        .width(40.dp)
+                        .height(40.dp)""",
+        """            LemuroidSmallGameImage(
+                modifier =
+                    Modifier
+                        .width(44.dp)
+                        .height(44.dp)""",
+    )
+    edit(list_row, "top = 8.dp,\n                    bottom = 8.dp,", "top = 10.dp,\n                    bottom = 10.dp,")
+
+    # 9e. Home Screen: PS5 Hero Spotlight Card ("Last Played" + white Play pill)
+    home_dir = app_src / "com/swordfish/lemuroid/app/mobile/feature/home"
+    shutil.copy2(v21_dir / "HomeHeroCard.kt", home_dir / "HomeHeroCard.kt")
+    home_kt = home_dir / "HomeScreen.kt"
+    edit(
+        home_kt,
+        """        HomeRow(
+            stringResource(id = R.string.recent),
+            state.recentGames,
+            onGameClicked,
+            onGameLongClick,
+        )""",
+        """        val heroGame = state.recentGames.firstOrNull()
+            ?: state.favoritesGames.firstOrNull()
+            ?: state.discoveryGames.firstOrNull()
+        val isRecentHero = state.recentGames.isNotEmpty()
+        if (heroGame != null) {
+            HomeHeroCard(
+                game = heroGame,
+                badgeLabel = if (isRecentHero) "LAST PLAYED" else "FEATURED",
+                onGameClicked = { onGameClicked(heroGame) },
+                onGameLongClick = { onGameLongClick(heroGame) },
+            )
+        }
+        val remainingRecent = if (state.recentGames.size > 1) state.recentGames.drop(1) else emptyList()
+        HomeRow(
+            stringResource(id = R.string.recent),
+            remainingRecent,
+            onGameClicked,
+            onGameLongClick,
+        )""",
+    )
+
     print(f"PrimaRetro V21 Vulkan PSP patch applied cleanly ({migrated} files migrated to omni-libretrodroid)")
 
 
