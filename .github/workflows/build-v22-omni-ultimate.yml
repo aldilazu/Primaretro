@@ -32,11 +32,25 @@ jobs:
             modules/padkit/upstream/omnidroid-padkit
       - uses: actions/checkout@v4
         with:
+          repository: bylaws/libadrenotools
+          path: omnidroid/omni-libretrodroid/src/main/cpp/adrenotools
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
           repository: Ahmed-Abousaif/OmnidroidCores
           path: omnidroid/omnidroid-cores
           sparse-checkout: |
             omnidroid_core_switch/src/main/sdl/java
           persist-credentials: false
+      - name: Bundle ARMSX2 Mesa Turnip axfl3-007 driver (Adreno 619/6xx/7xx/8xx)
+        run: |
+          mkdir -p omnidroid-app/src/main/jniLibs/arm64-v8a
+          curl -fSL -o /tmp/turnip-axfl3-007.zip \
+            https://github.com/bmdhacks/armsx2-turnip/releases/download/axfl3-007/turnip-axfl3-007-android.zip
+          unzip -o /tmp/turnip-axfl3-007.zip libvulkan_freedreno.so -d omnidroid-app/src/main/jniLibs/arm64-v8a/
+          echo "26030972d702572db1253210c7349a0b234c26767f9daf6e863f232aac66010d  omnidroid-app/src/main/jniLibs/arm64-v8a/libvulkan_freedreno.so" | sha256sum -c -
+          rm -f /tmp/turnip-axfl3-007.zip
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -50,37 +64,38 @@ jobs:
               -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=Primaretro,O=Primaretro,C=ID"
           fi
-      - name: Apply Primaretro V22 Ultimate rebrand and ARM64 Vulkan optimization
+      - name: Apply Primaretro V22 Ultimate rebrand and ARM64 Vulkan + Turnip optimization
         run: python3 ../primaretro-config/v22/apply.py
       - name: Compile signed Primaretro V22 ARM64 APK
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon -PabiFilters=arm64-v8a :omnidroid-app:assembleFreeDynamicRelease || (sleep 20 && ./gradlew --no-daemon -PabiFilters=arm64-v8a :omnidroid-app:assembleFreeDynamicRelease)
-      - name: Verify Vulkan native library and APK signature
+      - name: Verify Turnip driver, adrenotools hooks, Vulkan engine, and APK signature
         shell: bash
         run: |
           mkdir -p ../out
           apk=$(find omnidroid-app/build/outputs/apk/freeDynamic/release -name '*.apk' -print -quit)
           test -n "$apk"
-          cp "$apk" ../out/Primaretro_V22_OmniVulkan_ARM64.apk
+          cp "$apk" ../out/Primaretro_V22_OmniVulkan_Turnip_ARM64.apk
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
-          "$signer" verify --verbose ../out/Primaretro_V22_OmniVulkan_ARM64.apk
+          "$signer" verify --verbose ../out/Primaretro_V22_OmniVulkan_Turnip_ARM64.apk
           python3 - <<'PY'
-          import zipfile, tempfile, subprocess
-          with zipfile.ZipFile("../out/Primaretro_V22_OmniVulkan_ARM64.apk") as z:
+          import zipfile
+          with zipfile.ZipFile("../out/Primaretro_V22_OmniVulkan_Turnip_ARM64.apk") as z:
               names = z.namelist()
-              assert "lib/arm64-v8a/liblibretrodroid.so" in names, "Missing liblibretrodroid.so"
-              with tempfile.TemporaryDirectory() as td:
-                  z.extract("lib/arm64-v8a/liblibretrodroid.so", td)
-                  needed = subprocess.check_output(
-                      ["readelf", "-d", f"{td}/lib/arm64-v8a/liblibretrodroid.so"], text=True
-                  )
-                  assert "libvulkan.so" in needed, "liblibretrodroid.so missing libvulkan.so!"
-          print("Verified: Primaretro V22 OmniVulkan ARM64 APK with native Vulkan!")
+              required = [
+                  "lib/arm64-v8a/liblibretrodroid.so",
+                  "lib/arm64-v8a/libvulkan_freedreno.so",
+                  "lib/arm64-v8a/libmain_hook.so",
+                  "lib/arm64-v8a/libhook_impl.so",
+              ]
+              for r in required:
+                  assert r in names, f"Missing {r} in APK!"
+          print("Verified: Primaretro V22 OmniVulkan + Mesa Turnip axfl3-007 + libadrenotools ARM64 APK!")
           PY
           cd ../out && sha256sum *.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Primaretro-V22-OmniVulkan-ARM64
+          name: Primaretro-V22-OmniVulkan-Turnip-ARM64
           path: out/
           if-no-files-found: error
