@@ -65,7 +65,7 @@ jobs:
           edit(g,'resValue("string", "lemuroid_name", "Lemuroid")','resValue("string", "lemuroid_name", "Primaretro")')
           edit(g,'isMinifyEnabled = true','isMinifyEnabled = true\n            isShrinkResources = true')
           gs=shared+'library/GameSystem.kt'
-          edit(gs,'fun all() = SYSTEMS','fun all() = SYSTEMS.filter { it.id in setOf(SystemID.NES, SystemID.SNES, SystemID.GENESIS, SystemID.GB, SystemID.GBC, SystemID.GBA, SystemID.SMS, SystemID.NDS, SystemID.GG, SystemID.ATARI2600, SystemID.PSX, SystemID.PSP, SystemID.PC_ENGINE, SystemID.LYNX, SystemID.ATARI7800, SystemID.SEGACD, SystemID.NGP, SystemID.WS, SystemID.WSC) }')
+          edit(gs,'fun all() = SYSTEMS','fun all() = SYSTEMS.filter { it.id in setOf(SystemID.NES, SystemID.SNES, SystemID.GENESIS, SystemID.GB, SystemID.GBC, SystemID.GBA, SystemID.SMS, SystemID.NDS, SystemID.GG, SystemID.ATARI2600, SystemID.PSX, SystemID.PSP, SystemID.N64, SystemID.NINTENDO_3DS, SystemID.PC_ENGINE, SystemID.LYNX, SystemID.ATARI7800, SystemID.SEGACD, SystemID.NGP, SystemID.WS, SystemID.WSC) }')
           edit(gs,'for (system in SYSTEMS) {','for (system in all()) {')
           edit(gs,'return SYSTEMS.flatMap { it.supportedExtensions }','return all().flatMap { it.supportedExtensions }')
           cc=shared+'storage/cache/CacheCleaner.kt'
@@ -125,7 +125,7 @@ jobs:
         run: |
           dest=lemuroid-app/src/main/jniLibs/arm64-v8a
           mkdir -p "$dest"
-          for core in mgba gambatte fceumm snes9x genesis_plus_gx pcsx_rearmed melonds desmume stella prosystem handy mednafen_pce_fast mednafen_ngp mednafen_wswan; do
+          for core in mgba gambatte fceumm snes9x genesis_plus_gx pcsx_rearmed melonds desmume mupen64plus_next_gles3 citra stella prosystem handy mednafen_pce_fast mednafen_ngp mednafen_wswan; do
             src="lemuroid-cores/lemuroid_core_${core}/src/main/jniLibs/arm64-v8a/lib${core}_libretro_android.so"
             test -s "$src"
             readelf -h "$src" | grep -q AArch64
@@ -166,7 +166,7 @@ jobs:
               for sid, entry in counts.items():
                   assert f"assets/primaretro_cheats/{sid}/index.json" in names
                   assert len(json.loads(z.read(f"assets/primaretro_cheats/{sid}/index.json"))) == entry["games"]
-              for core in "mgba gambatte fceumm snes9x genesis_plus_gx pcsx_rearmed melonds desmume stella prosystem handy mednafen_pce_fast mednafen_ngp mednafen_wswan ppsspp".split():
+              for core in "mgba gambatte fceumm snes9x genesis_plus_gx pcsx_rearmed melonds desmume mupen64plus_next_gles3 citra stella prosystem handy mednafen_pce_fast mednafen_ngp mednafen_wswan ppsspp".split():
                   assert f"lib/arm64-v8a/lib{core}_libretro_android.so" in names, core
               assert all(x.startswith("lib/arm64-v8a/") for x in names if x.startswith("lib/") and x.endswith(".so"))
           print("Verified: Vulkan liblibretrodroid.so + PPSSPP core + all skins & cheats intact!")

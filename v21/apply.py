@@ -40,6 +40,16 @@ def main() -> None:
         '        minSdk = 24\n        ndk { abiFilters.add("arm64-v8a") }',
     )
     edit(
+        cwd / "omni-libretrodroid/src/main/java/com/omnidroid/libretrodroid/DetachedVirtualFile.kt",
+        "internal data class DetachedVirtualFile",
+        "data class DetachedVirtualFile",
+    )
+    edit(
+        cwd / "omni-libretrodroid/src/main/java/com/omnidroid/libretrodroid/GLRetroShader.kt",
+        "internal data class GLRetroShader",
+        "data class GLRetroShader",
+    )
+    edit(
         cwd / "lemuroid-app/proguard-rules.pro",
         "-keep class com.swordfish.libretrodroid.** { *; }",
         "-keep class com.omnidroid.libretrodroid.** { *; }\n-keep class com.swordfish.lemuroid.app.shared.game.view.** { *; }",
@@ -205,7 +215,7 @@ def main() -> None:
     edit(
         vm_saves,
         "retroGameView.retroGameView?.takeScreenshot(previewSize, 3)",
-        "retroGameView.retroGameView?.asSurfaceView()?.takeScreenshot(previewSize, 3)",
+        "(retroGameView.retroGameView?.asSurfaceView() as? android.opengl.GLSurfaceView)?.takeScreenshot(previewSize, 3)",
     )
 
     # 8. Tune PPSSPP default core options in GameSystem.kt for Vulkan + Snapdragon 695 / Adreno 619
