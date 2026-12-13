@@ -59,8 +59,8 @@ jobs:
           shared='retrograde-app-shared/src/main/java/com/swordfish/lemuroid/lib/'
           g=app+'/build.gradle.kts'
           edit(g,'applicationId = "com.swordfish.lemuroid"','applicationId = "com.aldilazu.primaretro.allinone"\n        ndk { abiFilters.add("arm64-v8a") }')
-          edit(g,'versionCode = 252','versionCode = 259')
-          edit(g,'versionName = "1.17.0"','versionName = "21.0-vulkan-psp"')
+          edit(g,'versionCode = 252','versionCode = 261')
+          edit(g,'versionName = "1.17.0"','versionName = "21.2-ps5-slate"')
           edit(g,'signingConfig = signingConfigs["release"]','signingConfig = signingConfigs["debug"]')
           edit(g,'resValue("string", "lemuroid_name", "Lemuroid")','resValue("string", "lemuroid_name", "Primaretro")')
           edit(g,'isMinifyEnabled = true','isMinifyEnabled = true\n            isShrinkResources = true')
@@ -77,7 +77,7 @@ jobs:
           edit(covers,'.maxSizePercent(0.20)\n                    .build(),','.maxSizeBytes(1024L * 1024L)\n                    .build(),')
           theme=mobile+'mobile/shared/compose/ui/LemuroidTheme.kt'
           edit(theme,'val dynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S','val dynamicColor = false')
-          edit(theme,'MaterialTheme(colorScheme = colors) {','MaterialTheme(colorScheme = colors.copy(\n        primary = androidx.compose.ui.graphics.Color(0xFF9FB9DA),\n        background = androidx.compose.ui.graphics.Color(0xFF101216),\n        onBackground = androidx.compose.ui.graphics.Color(0xFFE5E8ED),\n        surface = androidx.compose.ui.graphics.Color(0xFF1C2027),\n        onSurface = androidx.compose.ui.graphics.Color(0xFFE5E8ED),\n    )) {')
+          edit(theme,'MaterialTheme(colorScheme = colors) {','MaterialTheme(colorScheme = colors.copy(\n        primary = androidx.compose.ui.graphics.Color(0xFFE2E8F0),\n        background = androidx.compose.ui.graphics.Color(0xFF0A0B0E),\n        onBackground = androidx.compose.ui.graphics.Color(0xFFF1F5F9),\n        surface = androidx.compose.ui.graphics.Color(0xFF15171E),\n        onSurface = androidx.compose.ui.graphics.Color(0xFFF1F5F9),\n    )) {')
           pad='lemuroid-touchinput/src/main/java/com/swordfish/touchinput/radial/LemuroidPadTheme.kt'
           edit(pad,'private val icons = gray(0.0f, 0.50f)','private val icons = gray(0.90f, 0.95f)')
           edit(pad,'private val level3Fill = gray(1.0f, 0.50f)','private val level3Fill = gray(0.20f, 0.95f)')
