@@ -33,11 +33,11 @@ def main() -> None:
 
     # 1. Rebrand to Primaretro V22 Final (All 5 Stages Complete)
     edit(app_gradle, 'applicationId = "com.omnidroid"', 'applicationId = "com.aldilazu.primaretro.allinone"')
-    edit(app_gradle, "versionCode = 400", "versionCode = 432")
+    edit(app_gradle, "versionCode = 400", "versionCode = 433")
     edit(
         app_gradle,
         'versionName = "4.0.0" // Keep in sync with OmnidroidCores when you cut version tags',
-        'versionName = "22.8-final-allinone"',
+        'versionName = "22.11-pro-fix"',
     )
     edit(app_gradle, 'resValue("string", "omnidroid_name", "Omnidroid")', 'resValue("string", "omnidroid_name", "Primaretro")')
     edit(app_gradle, 'buildConfigField("boolean", "GITHUB_UPDATES", "true")', 'buildConfigField("boolean", "GITHUB_UPDATES", "false")')
@@ -417,7 +417,7 @@ endif()""",
                                     CoreVariable("citra_use_shader_jit", "enabled"),
                                     CoreVariable("citra_shaders_accurate_mul", "disabled"),
                                     CoreVariable("citra_use_disk_shader_cache", "enabled"),
-                                    CoreVariable("citra_resolution_factor", "2"),
+                                    CoreVariable("citra_resolution_factor", "1"),
                                     CoreVariable("citra_is_new_3ds", "Old 3DS"),
                                     CoreVariable("citra_audio_emulation", "hle"),
                                     CoreVariable("citra_texture_filter", "none"),
@@ -445,16 +445,14 @@ endif()""",
     armsx2_new = """                                    CoreVariable("armsx2_renderer", "Vulkan"),
                                     CoreVariable("armsx2_upscale", "1x"),
                                     CoreVariable("armsx2_blending_accuracy", "Basic"),
-                                    CoreVariable("armsx2_hw_download_mode", "Unsynchronized"),
-                                    CoreVariable("armsx2_ee_cycle_skip", "disabled"),
+                                    CoreVariable("armsx2_hw_download_mode", "Disabled"),
+                                    CoreVariable("armsx2_ee_cycle_skip", "mild"),
                                     CoreVariable("armsx2_ee_cycle_rate", "100%"),
                                     CoreVariable("armsx2_vu1_thread", "on"),
                                     CoreVariable("armsx2_instant_vu1", "enabled"),
                                     CoreVariable("armsx2_fast_boot", "enabled"),
                                     CoreVariable("armsx2_dithering", "Off"),
-                                    CoreVariable("armsx2_anisotropic_filtering", "4"),
-                                    CoreVariable("armsx2_mipmapping", "enabled"),
-                                    CoreVariable("armsx2_trilinear_filtering", "Automatic"),
+                                    CoreVariable("armsx2_anisotropic_filtering", "0"),
                                     CoreVariable("armsx2_no_interlacing_patches", "enabled"),"""
     edit(game_sys, armsx2_old, armsx2_new)
 

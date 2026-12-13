@@ -204,14 +204,9 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
-      - name: Generate signing keystore for Primaretro V22 release APK
+      - name: Copy persistent signing keystore for Primaretro release APK
         run: |
-          if [ ! -f debug.keystore ]; then
-            keytool -genkeypair -v -keystore debug.keystore \
-              -storepass android -alias androiddebugkey -keypass android \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Primaretro,O=Primaretro,C=ID"
-          fi
+          cp ../primaretro-config/v22/primaretro.keystore debug.keystore
       - name: Apply Primaretro V22 Ultimate rebrand and ARM64 Vulkan + Turnip optimization
         run: python3 ../primaretro-config/v22/apply.py
       - name: Compile signed Primaretro V22 ARM64 APK
