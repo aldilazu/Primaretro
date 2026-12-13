@@ -1,25 +1,21 @@
 #!/usr/bin/env python3
 """
-PrimaRetro V22 — Tahap 3 (PS2 + Wii/GC + 3DS Azahar + PSP PPSSPP, 100% Source-Verified):
+PrimaRetro V22 — Tahap 4 (PS2 + Wii/GC + 3DS + PSP + PS1 + NDS, 100% Source-Verified):
 - Custom Adreno 619 Mesa Turnip (axfl3-007 PGO) + libadrenotools + KGSL Turbo + GPU probe fallback
-- PS2 (ARMSX2, verified from ARMSX2/pcsx2-libretro/Main.cpp):
-  * Native Vulkan (Turnip) + real Multi-Threaded VU1 (`armsx2_vu1_thread = "on"`, fixing upstream
-    Omnidroid's dead `armsx2_mtvu` key) + Instant VU1 + pure EE timing (`armsx2_ee_cycle_skip = "disabled"`)
-  * `armsx2_hw_download_mode = "Unsynchronized"`, `armsx2_anisotropic_filtering = "4"`,
-    `armsx2_mipmapping = "enabled"`, `armsx2_trilinear_filtering = "Automatic"`,
-    `armsx2_no_interlacing_patches = "enabled"`
-- Wii & GameCube (Dolphin):
-  * Native Vulkan (Turnip) + Async Ubershaders (mode "2") + Scaled EFB Copy + Progressive Scan
-  * Crash-safe defaults (fastmem & main_cpu_thread disabled to prevent Android ART SIGSEGV & Libretro deadlocks)
-- PSP (PPSSPP, verified from hrydgard/ppsspp/libretro/libretro.cpp):
-  * Fixes upstream Omnidroid's dead UI key `ppsspp_rendering_backend` -> real `ppsspp_backend` ("vulkan"/"opengl")
-  * Native Vulkan (Turnip) + ARM64 JIT + Fast Memory + Fast UMD I/O + 2x Internal Resolution (`960x544`)
-  * 8x Anisotropic Filtering + Auto Texture Filtering + Smart 2D Texture Filtering + Up to 2 Inflight Frames
-  * Zero speed hacks (full buffer effects, full GPU readbacks, full-res effects, no frameskip, no full-ISO RAM bloat)
-- Nintendo 3DS (Azahar, verified from azahar-emu/azahar/src/citra_libretro/core_settings.cpp):
-  * Native Vulkan (Turnip) + ARM64 CPU JIT + HW Shaders + Shader JIT + Disk Shader Cache + HLE Audio + New 3DS mode
-  * 2x Internal Resolution (`800x480`) + Accurate Shader Multiplication (`enabled` — fixes lighting/shadow glitches on Vulkan Turnip)
-  * GameControlled texture sampling + native textures (`none` filter, no heavy CPU upscaler stutter)
+- Custom-compiled Turnip-fixed ARMSX2 ARMv8.2-A core bundled in APK (`libarmsx2_libretro_android.so`)
+- PS2 (ARMSX2): Vulkan Turnip + VU1 Thread ("on") + Instant VU1 + Unsynchronized HW Download + AF 4x + Mipmapping + No-Interlacing
+- Wii & GameCube (Dolphin): Vulkan Turnip + Async Ubershaders ("2") + Scaled EFB Copy + Progressive Scan + crash-safe ART defaults
+- PSP (PPSSPP): Fixes dead UI key -> real `ppsspp_backend` ("vulkan"/"opengl"), JIT + Fast Memory + Fast I/O + 2x HD (`960x544`) + 8x AF + Smart 2D
+- Nintendo 3DS (Azahar): Vulkan Turnip + CPU JIT + HW Shader + Shader JIT + Disk Shader Cache + 2x (`800x480`) + Accurate Mul + New 3DS + HLE Audio
+- PS1 (PCSX ReARMed, verified from libretro/pcsx_rearmed/frontend/libretro_core_options.h):
+  * ARM64 Dynamic Recompiler (`pcsx_rearmed_drc = "enabled"`) + Threaded GPU Rendering (`enabled`)
+  * 2x Enhanced Resolution (`pcsx_rearmed_neon_enhancement_enable = "enabled"`, `no_main = "disabled"` — zero speed hack)
+  * RGB32 true-color output (`enabled`) + Dithering (`enabled`) + Hardware-accurate Gaussian SPU interpolation (`gaussian`) + Zero frameskip
+- Nintendo DS (melonDS DS, verified from JesseTG/melonds-ds/src/libretro/config/):
+  * Fixes upstream case bug `melonds_touch_mode = "Touch"` -> `"touch"`
+  * ARM64 JIT (`melonds_jit_enable = "enabled"`, branch & literal optimizations `"enabled"`, `jit_fast_memory = "disabled"` for Android ART safety)
+  * Threaded Software Renderer (`melonds_render_mode = "software"`, `melonds_threaded_renderer = "enabled"` — fastest & 100% accurate 3D)
+  * 16-bit Audio (`melonds_audio_bitdepth = "16bit"`) + Cubic audio interpolation (`melonds_audio_interpolation = "cubic"`)
 - Anti-Bloat Storage: 256 MB lean cache limit.
 Run from the checked-out Omnidroid root directory.
 """
@@ -39,13 +35,13 @@ def main() -> None:
     script_dir = Path(__file__).resolve().parent
     app_gradle = cwd / "omnidroid-app/build.gradle.kts"
 
-    # 1. Rebrand to Primaretro V22 Stage 3 (PS2 + Wii/GC + 3DS + PSP)
+    # 1. Rebrand to Primaretro V22 Stage 4 (PS2 + Wii/GC + 3DS + PSP + PS1 + NDS)
     edit(app_gradle, 'applicationId = "com.omnidroid"', 'applicationId = "com.aldilazu.primaretro.allinone"')
-    edit(app_gradle, "versionCode = 400", "versionCode = 428")
+    edit(app_gradle, "versionCode = 400", "versionCode = 429")
     edit(
         app_gradle,
         'versionName = "4.0.0" // Keep in sync with OmnidroidCores when you cut version tags',
-        'versionName = "22.6-stage3.5-armsx2-turnip-fix"',
+        'versionName = "22.7-stage4-ps1-nds"',
     )
     edit(app_gradle, 'resValue("string", "omnidroid_name", "Omnidroid")', 'resValue("string", "omnidroid_name", "Primaretro")')
     edit(app_gradle, 'buildConfigField("boolean", "GITHUB_UPDATES", "true")', 'buildConfigField("boolean", "GITHUB_UPDATES", "false")')
@@ -225,11 +221,54 @@ endif()""",
     # 5. Pure Architectural Hardware Defaults (ZERO speed hacks, best performance + best graphics)
     game_sys = cwd / "retrograde-app-shared/src/main/java/com/omnidroid/lib/library/GameSystem.kt"
 
-    # 5a. [Tahap 3 — PSP PPSSPP]: Verified directly against hrydgard/ppsspp/libretro/libretro.cpp!
-    # - Fixes upstream Omnidroid's dead exposed key `ppsspp_rendering_backend` -> real `ppsspp_backend` ("vulkan"/"opengl")
-    # - Native Vulkan (Turnip) + ARM64 JIT + Fast Memory + Fast UMD I/O + 2x HD Internal Resolution (`960x544`)
-    # - 8x Anisotropic Filtering + Auto Texture Filtering + Smart 2D Texture Filtering + Up to 2 Inflight Frames
-    # - Zero speed hacks (full buffer effects, full GPU readbacks, full-res effects, no frameskip, no ISO RAM bloat)
+    # 5a. [Tahap 4 — PS1 PCSX ReARMed]: Verified directly against libretro/pcsx_rearmed/frontend/libretro_core_options.h
+    psx_old = """                            defaultSettings =
+                                listOf(
+                                    CoreVariable("pcsx_rearmed_drc", "disabled"),
+                                    CoreVariable("pcsx_rearmed_aspect_ratio", "4:3"),
+                                    CoreVariable("pcsx_rearmed_neon_enhancement_enable", "disabled"),
+                                    CoreVariable("pcsx_rearmed_neon_enhancement_no_main", "disabled"),
+                                    CoreVariable("pcsx_rearmed_neon_enhancement_tex_adj_v2", "disabled"),
+                                ),"""
+    psx_new = """                            defaultSettings =
+                                listOf(
+                                    CoreVariable("pcsx_rearmed_drc", "enabled"),
+                                    CoreVariable("pcsx_rearmed_gpu_thread_rendering", "enabled"),
+                                    CoreVariable("pcsx_rearmed_aspect_ratio", "4:3"),
+                                    CoreVariable("pcsx_rearmed_neon_enhancement_enable", "enabled"),
+                                    CoreVariable("pcsx_rearmed_neon_enhancement_no_main", "disabled"),
+                                    CoreVariable("pcsx_rearmed_rgb32_output", "enabled"),
+                                    CoreVariable("pcsx_rearmed_dithering", "enabled"),
+                                    CoreVariable("pcsx_rearmed_spu_interpolation", "gaussian"),
+                                    CoreVariable("pcsx_rearmed_frameskip_type", "disabled"),
+                                ),"""
+    edit(game_sys, psx_old, psx_new)
+
+    # 5b. [Tahap 4 — Nintendo DS melonDS DS]: Verified directly against JesseTG/melonds-ds/src/libretro/config/
+    nds_old = """                            defaultSettings =
+                                listOf(
+                                    CoreVariable("melonds_number_of_screen_layouts", "1"),
+                                    CoreVariable("melonds_touch_mode", "Touch"),
+                                    CoreVariable("melonds_threaded_renderer", "enabled"),
+                                ),"""
+    nds_new = """                            defaultSettings =
+                                listOf(
+                                    CoreVariable("melonds_number_of_screen_layouts", "1"),
+                                    CoreVariable("melonds_touch_mode", "touch"),
+                                    CoreVariable("melonds_render_mode", "software"),
+                                    CoreVariable("melonds_threaded_renderer", "enabled"),
+                                    CoreVariable("melonds_jit_enable", "enabled"),
+                                    CoreVariable("melonds_jit_branch_optimisations", "enabled"),
+                                    CoreVariable("melonds_jit_literal_optimisations", "enabled"),
+                                    CoreVariable("melonds_jit_fast_memory", "disabled"),
+                                    CoreVariable("melonds_opengl_resolution", "2"),
+                                    CoreVariable("melonds_opengl_better_polygons", "enabled"),
+                                    CoreVariable("melonds_audio_bitdepth", "16bit"),
+                                    CoreVariable("melonds_audio_interpolation", "cubic"),
+                                ),"""
+    edit(game_sys, nds_old, nds_new)
+
+    # 5c. [Tahap 3 — PSP PPSSPP]: Verified directly against hrydgard/ppsspp/libretro/libretro.cpp!
     ppsspp_old = """                        SystemCoreConfig(
                             CoreID.PPSSPP,
                             defaultSettings =
@@ -291,11 +330,7 @@ endif()""",
                                     ),"""
     edit(game_sys, ppsspp_old, ppsspp_new)
 
-    # 5b. [Tahap 3 — 3DS Azahar]: Verified directly against azahar-emu/azahar/src/citra_libretro/core_settings.cpp!
-    # - Native Vulkan (Turnip) + ARM64 Dynarmic CPU JIT + HW Shaders + Shader JIT + Disk Shader Cache + HLE Audio
-    # - 2x Internal Resolution (`800x480` — 4x sharper than native 240p at near-zero GPU cost on Adreno 619 Vulkan)
-    # - Accurate Shader Multiplication (`enabled` — fixes lighting/shadow glitches across 3DS library on Turnip)
-    # - New 3DS mode (`New 3DS`) + GameControlled sampling + native textures (`none`)
+    # 5d. [Tahap 3 — 3DS Azahar]: Verified directly against azahar-emu/azahar/src/citra_libretro/core_settings.cpp!
     azahar_old = """                            defaultSettings =
                                 listOf(
                                     CoreVariable("citra_shaders_accurate_mul", "disabled"),
@@ -325,7 +360,7 @@ endif()""",
                                 ),"""
     edit(game_sys, azahar_old, azahar_new)
 
-    # 5c. [Tahap 2.5 Max — PS2 ARMSX2]: Verified directly against ARMSX2/pcsx2-libretro/Main.cpp!
+    # 5e. [Tahap 2.5 Max — PS2 ARMSX2]: Verified directly against ARMSX2/pcsx2-libretro/Main.cpp!
     armsx2_old = """                                    CoreVariable("armsx2_renderer", "OpenGL"),
                                     CoreVariable("armsx2_upscale", "1x"),
                                     CoreVariable("armsx2_blending_accuracy", "Basic"),
@@ -356,9 +391,7 @@ endif()""",
                                     CoreVariable("armsx2_no_interlacing_patches", "enabled"),"""
     edit(game_sys, armsx2_old, armsx2_new)
 
-    # 5d. [Tahap 2.5 Max — Wii & GameCube Dolphin]:
-    # Native Vulkan (Turnip axfl3-007) + Asynchronous Ubershaders ("2") + Scaled EFB Copy + Progressive Scan.
-    # Crash-safe defaults: fastmem & main_cpu_thread disabled to prevent Android ART SIGSEGV & Libretro deadlocks.
+    # 5f. [Tahap 2.5 Max — Wii & GameCube Dolphin]:
     dolphin_old = """                                    CoreVariable("dolphin_renderer", "Hardware"),
                                     CoreVariable("dolphin_graphics_api", "OpenGL"),
                                     CoreVariable("dolphin_call_back_audio_method", "0"),
@@ -400,7 +433,7 @@ endif()""",
     }""",
     )
 
-    print("PrimaRetro V22 Stage 3 (Turnip axfl3-007 + PS2 + Wii/GC + 3DS Azahar + PSP PPSSPP) applied cleanly!")
+    print("PrimaRetro V22 Stage 4 (PS2 + Wii/GC + 3DS + PSP + PS1 + NDS) applied cleanly!")
 
 
 if __name__ == "__main__":
