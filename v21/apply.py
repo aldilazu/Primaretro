@@ -5,6 +5,7 @@ Run from the checked-out Lemuroid root directory AFTER v14..v20 patches.
 """
 from pathlib import Path
 import shutil
+import zipfile
 
 
 def edit(path: Path, old: str, new: str) -> None:
@@ -415,6 +416,92 @@ def main() -> None:
             onGameClicked,
             onGameLongClick,
         )""",
+    )
+
+    # 10. PSP Interactive 3-Variant Handheld Skin (Piano Black, Ceramic White, Classic Gray)
+    game_dir = app_src / "com/swordfish/lemuroid/app/mobile/feature/game"
+    shutil.copy2(v21_dir / "PrimaretroPspSkinView.kt", game_dir / "PrimaretroPspSkinView.kt")
+
+    psp_zip = v21_dir / "psp_skin_assets.zip"
+    assert psp_zip.is_file(), f"Missing {psp_zip}"
+    assets_root = root / "lemuroid-app/src/main/assets"
+    assets_root.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(psp_zip, "r") as zf:
+        zf.extractall(assets_root)
+    assert (assets_root / "primaretro_skin/psp/pianoblack/landscape/background.jpg").is_file()
+    assert (assets_root / "primaretro_skin/psp/ceramicwhite/portrait/background.jpg").is_file()
+    assert (assets_root / "primaretro_skin/psp/classicgray/landscape/analog.png").is_file()
+
+    mobile_game = game_dir / "MobileGameScreen.kt"
+    edit(
+        mobile_game,
+        """                    }, update = {
+                        it.setTouchHaptics(hapticFeedbackMode.value)
+                        it.refreshSkin(skinRevision, skinProfile)
+                    })
+                }
+            } else {""",
+        """                    }, update = {
+                        it.setTouchHaptics(hapticFeedbackMode.value)
+                        it.refreshSkin(skinRevision, skinProfile)
+                    })
+                }
+            } else if (currentControllerConfig?.touchControllerID == TouchControllerID.PSP && touchControlsVisibleState.value) {
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    val rect = PrimaretroPspSkinView.viewport(isLandscape)
+                    Box(
+                        Modifier
+                            .offset(x = maxWidth * rect.left, y = maxHeight * rect.top)
+                            .size(width = maxWidth * rect.width(), height = maxHeight * rect.height())
+                            .onGloballyPositioned { viewportPosition.value = it.boundsInRoot() },
+                    )
+                    AndroidView(
+                        modifier = Modifier.fillMaxSize(),
+                        factory = { context ->
+                            PrimaretroPspSkinView(
+                                context,
+                                object : PrimaretroPspSkinView.Sink {
+                                    override fun button(code: Int, down: Boolean) {
+                                        viewModel.retroGameView.retroGameView?.sendKeyEvent(
+                                            if (down) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP,
+                                            code,
+                                        )
+                                    }
+
+                                    override fun dpad(x: Float, y: Float) {
+                                        viewModel.retroGameView.retroGameView?.sendMotionEvent(
+                                            GLRetroView.MOTION_SOURCE_DPAD,
+                                            x,
+                                            y,
+                                        )
+                                    }
+
+                                    override fun analog(x: Float, y: Float) {
+                                        viewModel.retroGameView.retroGameView?.sendMotionEvent(
+                                            GLRetroView.MOTION_SOURCE_ANALOG_LEFT,
+                                            x,
+                                            y,
+                                        )
+                                    }
+
+                                    override fun menu(down: Boolean) {
+                                        viewModel.handleVirtualInputEvent(
+                                            listOf(InputEvent.Button(id = KeyEvent.KEYCODE_BUTTON_MODE, pressed = down)),
+                                        )
+                                    }
+
+                                    override fun fastForward() {
+                                        viewModel.toggleFastForward()
+                                    }
+                                },
+                            )
+                        },
+                        update = {
+                            it.setTouchHaptics(hapticFeedbackMode.value)
+                        },
+                    )
+                }
+            } else {""",
     )
 
     print(f"PrimaRetro V21 Vulkan PSP patch applied cleanly ({migrated} files migrated to omni-libretrodroid)")
