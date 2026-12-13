@@ -1,13 +1,12 @@
 #ifndef PRIMARETRO_ADRENO_TURNIP_LOADER_H
 #define PRIMARETRO_ADRENO_TURNIP_LOADER_H
 
-#ifndef VK_NO_PROTOTYPES
-#define VK_NO_PROTOTYPES
+// vulkan_symbol_wrapper.h defines VK_NO_PROTOTYPES unconditionally; undef first to avoid -Wmacro-redefined
+#ifdef VK_NO_PROTOTYPES
+#undef VK_NO_PROTOTYPES
 #endif
-
-#include <vulkan/vulkan.h>
-#include <vulkan/vulkan_android.h>
 #include "../libretro/libretro-common/include/vulkan/vulkan_symbol_wrapper.h"
+#include <vulkan/vulkan_android.h>
 
 #ifdef __cplusplus
 extern "C" {

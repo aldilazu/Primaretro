@@ -30,6 +30,59 @@ std::string resolveNativeLibDir() {
     }
     return fullPath.substr(0, slash);
 }
+
+// Verify that the loaded Turnip driver can actually create a VkInstance and enumerate >= 1 GPU.
+// Protects against Android ROM/SELinux edge cases where adrenotools returns a handle but 0 devices.
+bool probeVulkanDriver(PFN_vkGetInstanceProcAddr pfnGipa) {
+    if (pfnGipa == nullptr) {
+        return false;
+    }
+    auto pfnCreateInst = reinterpret_cast<PFN_vkCreateInstance>(pfnGipa(VK_NULL_HANDLE, "vkCreateInstance"));
+    if (pfnCreateInst == nullptr) {
+        return false;
+    }
+    VkApplicationInfo appInfo {};
+    appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
+    appInfo.pApplicationName = "PrimaretroProbe";
+    appInfo.apiVersion = VK_API_VERSION_1_1;
+
+    VkInstanceCreateInfo ci {};
+    ci.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
+    ci.pApplicationInfo = &appInfo;
+
+    VkInstance probeInst = VK_NULL_HANDLE;
+    if (pfnCreateInst(&ci, nullptr, &probeInst) != VK_SUCCESS || probeInst == VK_NULL_HANDLE) {
+        return false;
+    }
+
+    auto pfnEnumGpus = reinterpret_cast<PFN_vkEnumeratePhysicalDevices>(pfnGipa(probeInst, "vkEnumeratePhysicalDevices"));
+    auto pfnGetProps = reinterpret_cast<PFN_vkGetPhysicalDeviceProperties>(pfnGipa(probeInst, "vkGetPhysicalDeviceProperties"));
+    auto pfnDestroyInst = reinterpret_cast<PFN_vkDestroyInstance>(pfnGipa(probeInst, "vkDestroyInstance"));
+
+    uint32_t gpuCount = 0;
+    bool ok = false;
+    if (pfnEnumGpus != nullptr && pfnEnumGpus(probeInst, &gpuCount, nullptr) == VK_SUCCESS && gpuCount > 0) {
+        ok = true;
+        if (pfnGetProps != nullptr) {
+            VkPhysicalDevice firstGpu = VK_NULL_HANDLE;
+            uint32_t one = 1;
+            if (pfnEnumGpus(probeInst, &one, &firstGpu) == VK_SUCCESS || one >= 1) {
+                VkPhysicalDeviceProperties props {};
+                pfnGetProps(firstGpu, &props);
+                LOGI("PrimaRetro: Turnip GPU probe PASSED -> %s (API %u.%u.%u)",
+                     props.deviceName,
+                     VK_VERSION_MAJOR(props.apiVersion),
+                     VK_VERSION_MINOR(props.apiVersion),
+                     VK_VERSION_PATCH(props.apiVersion));
+            }
+        }
+    }
+
+    if (pfnDestroyInst != nullptr) {
+        pfnDestroyInst(probeInst, nullptr);
+    }
+    return ok;
+}
 } // namespace
 
 extern "C" bool primaretroInitVulkanLoader(void) {
@@ -63,14 +116,14 @@ extern "C" bool primaretroInitVulkanLoader(void) {
                     auto pfn = reinterpret_cast<PFN_vkGetInstanceProcAddr>(
                         dlsym(handle, "vkGetInstanceProcAddr")
                     );
-                    if (pfn != nullptr) {
+                    if (probeVulkanDriver(pfn)) {
                         g_vulkanLibHandle = handle;
                         primaretro_vkGetInstanceProcAddr = pfn;
                         g_usingTurnip = true;
                         adrenotools_set_turbo(true);
                         LOGI("PrimaRetro: Mesa Turnip axfl3-007 (Adreno) ACTIVE + KGSL Turbo enabled!");
                     } else {
-                        LOGW("PrimaRetro: Turnip handle missing vkGetInstanceProcAddr, falling back to system Vulkan.");
+                        LOGW("PrimaRetro: Turnip driver probe returned 0 GPUs, falling back safely to system Vulkan.");
                         dlclose(handle);
                     }
                 } else {
@@ -114,7 +167,6 @@ extern "C" void primaretroLoadVulkanInstanceSymbols(VkInstance instance) {
         return;
     }
     vulkan_symbol_wrapper_load_core_instance_symbols(instance);
-    vulkan_symbol_wrapper_load_core_symbols(instance);
     VULKAN_SYMBOL_WRAPPER_LOAD_INSTANCE_EXTENSION_SYMBOL(instance, vkDestroySurfaceKHR);
     VULKAN_SYMBOL_WRAPPER_LOAD_INSTANCE_EXTENSION_SYMBOL(instance, vkGetPhysicalDeviceSurfaceSupportKHR);
     VULKAN_SYMBOL_WRAPPER_LOAD_INSTANCE_EXTENSION_SYMBOL(instance, vkGetPhysicalDeviceSurfaceCapabilitiesKHR);
@@ -137,6 +189,6 @@ extern "C" void primaretroLoadVulkanDeviceSymbols(VkDevice device) {
     VULKAN_SYMBOL_WRAPPER_LOAD_DEVICE_EXTENSION_SYMBOL(device, vkGetSwapchainImagesKHR);
     VULKAN_SYMBOL_WRAPPER_LOAD_DEVICE_EXTENSION_SYMBOL(device, vkAcquireNextImageKHR);
     VULKAN_SYMBOL_WRAPPER_LOAD_DEVICE_EXTENSION_SYMBOL(device, vkQueuePresentKHR);
-    LOGI("PrimaRetro: Loaded Vulkan device & swapchain symbols (Turnip=%s)",
+    LOGI("PrimaRetro: Loaded Vulkan device & swapchain symbols via direct vkGetDeviceProcAddr (Turnip=%s)",
          g_usingTurnip ? "YES" : "NO");
 }
