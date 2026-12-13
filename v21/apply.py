@@ -439,15 +439,38 @@ def main() -> None:
                         it.setTouchHaptics(hapticFeedbackMode.value)
                         it.refreshSkin(skinRevision, skinProfile)
                     })
+                    if (menuOpening.value) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Card {
+                                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    CircularProgressIndicator(Modifier.size(28.dp))
+                                    Text("Opening menu")
+                                }
+                            }
+                        }
+                    }
                 }
             } else {""",
         """                    }, update = {
                         it.setTouchHaptics(hapticFeedbackMode.value)
                         it.refreshSkin(skinRevision, skinProfile)
                     })
+                    if (menuOpening.value) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Card {
+                                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    CircularProgressIndicator(Modifier.size(28.dp))
+                                    Text("Opening menu")
+                                }
+                            }
+                        }
+                    }
                 }
             } else if (currentControllerConfig?.touchControllerID == TouchControllerID.PSP && touchControlsVisibleState.value) {
                 BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    val menuOpening = viewModel.isMenuPressed().collectAsState(false)
                     val rect = PrimaretroPspSkinView.viewport(isLandscape)
                     Box(
                         Modifier
@@ -500,6 +523,17 @@ def main() -> None:
                             it.setTouchHaptics(hapticFeedbackMode.value)
                         },
                     )
+                    if (menuOpening.value) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Card {
+                                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    CircularProgressIndicator(Modifier.size(28.dp))
+                                    Text("Opening menu")
+                                }
+                            }
+                        }
+                    }
                 }
             } else {""",
     )
