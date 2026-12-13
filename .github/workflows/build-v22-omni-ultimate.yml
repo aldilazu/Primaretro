@@ -1,0 +1,78 @@
+name: Primaretro V22 Ultimate OmniVulkan ARM64
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/build-v22-omni-ultimate.yml', 'v22/**']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    defaults:
+      run:
+        working-directory: omnidroid
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: primaretro-config
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Ahmed-Abousaif/Omnidroid
+          path: omnidroid
+          ref: 75f3c22b6e20f4184fe73b81e414f13bfffda253
+          persist-credentials: false
+      - name: Checkout required submodules (omni-libretrodroid, libchdr, padkit)
+        run: |
+          git submodule update --init --depth 1 \
+            omni-libretrodroid \
+            omnidroid-chd/src/main/cpp/libchdr \
+            modules/padkit/upstream/omnidroid-padkit
+      - uses: actions/checkout@v4
+        with:
+          repository: Ahmed-Abousaif/OmnidroidCores
+          path: omnidroid/omnidroid-cores
+          sparse-checkout: |
+            omnidroid_core_switch/src/main/sdl/java
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Apply Primaretro V22 Ultimate rebrand and ARM64 Vulkan optimization
+        run: python3 ../primaretro-config/v22/apply.py
+      - name: Compile signed Primaretro V22 ARM64 APK
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon -PabiFilters=arm64-v8a :omnidroid-app:assembleFreeDynamicRelease || (sleep 20 && ./gradlew --no-daemon -PabiFilters=arm64-v8a :omnidroid-app:assembleFreeDynamicRelease)
+      - name: Verify Vulkan native library and APK signature
+        shell: bash
+        run: |
+          mkdir -p ../out
+          apk=$(find omnidroid-app/build/outputs/apk/freeDynamic/release -name '*.apk' -print -quit)
+          test -n "$apk"
+          cp "$apk" ../out/Primaretro_V22_OmniVulkan_ARM64.apk
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          "$signer" verify --verbose ../out/Primaretro_V22_OmniVulkan_ARM64.apk
+          python3 - <<'PY'
+          import zipfile, tempfile, subprocess
+          with zipfile.ZipFile("../out/Primaretro_V22_OmniVulkan_ARM64.apk") as z:
+              names = z.namelist()
+              assert "lib/arm64-v8a/liblibretrodroid.so" in names, "Missing liblibretrodroid.so"
+              with tempfile.TemporaryDirectory() as td:
+                  z.extract("lib/arm64-v8a/liblibretrodroid.so", td)
+                  needed = subprocess.check_output(
+                      ["readelf", "-d", f"{td}/lib/arm64-v8a/liblibretrodroid.so"], text=True
+                  )
+                  assert "libvulkan.so" in needed, "liblibretrodroid.so missing libvulkan.so!"
+          print("Verified: Primaretro V22 OmniVulkan ARM64 APK with native Vulkan!")
+          PY
+          cd ../out && sha256sum *.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Primaretro-V22-OmniVulkan-ARM64
+          path: out/
+          if-no-files-found: error
