@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-PrimaRetro V22 FINAL (`22.8-final-allinone`) — Complete 5-Stage Source-Verified Optimization:
+PrimaRetro V22 FINAL (`22.9-skin-pro`) — Complete 5-Stage Source-Verified Optimization:
 - Custom Adreno 619 Mesa Turnip (axfl3-007 PGO) + libadrenotools + KGSL Turbo + GPU probe fallback
 - Custom-compiled Turnip-fixed ARMSX2 ARMv8.2-A core bundled in APK (`libarmsx2_libretro_android.so`)
 - Stage 2.5 — PS2 (ARMSX2): Vulkan Turnip + VU1 Thread ("on") + Instant VU1 + Unsynchronized HW Download + AF 4x + Mipmapping + No-Interlacing
@@ -33,7 +33,7 @@ def main() -> None:
 
     # 1. Rebrand to Primaretro V22 Final (All 5 Stages Complete)
     edit(app_gradle, 'applicationId = "com.omnidroid"', 'applicationId = "com.aldilazu.primaretro.allinone"')
-    edit(app_gradle, "versionCode = 400", "versionCode = 430")
+    edit(app_gradle, "versionCode = 400", "versionCode = 431")
     edit(
         app_gradle,
         'versionName = "4.0.0" // Keep in sync with OmnidroidCores when you cut version tags',
@@ -499,7 +499,148 @@ endif()""",
     }""",
     )
 
-    print("PrimaRetro V22 FINAL (All 9 Systems: PS2, Wii/GC, 3DS, PSP, PS1, NDS, N64, SNES, GBA) applied cleanly!")
+
+    # 7. [PrimaRetro Signature Skin — OLED Obsidian UI + Smoked Glass Gamepad + Custom Launcher Icon]
+    # 7a. Custom PrimaRetro Adaptive Launcher Icon
+    res_dir = cwd / "omnidroid-app/src/main/res"
+    shutil.copy2(script_dir / "skin/omnidroid_launcher_foreground.xml", res_dir / "drawable/omnidroid_launcher_foreground.xml")
+    shutil.copy2(script_dir / "skin/omnidroid_launcher_monochrome.xml", res_dir / "drawable/omnidroid_launcher_monochrome.xml")
+    edit(
+        res_dir / "values/omnidroid_launcher_background.xml",
+        "<color name=\"omnidroid_launcher_background\">#071a12</color>",
+        "<color name=\"omnidroid_launcher_background\">#060A10</color>",
+    )
+
+    # 7b. OLED Obsidian Dark UI Theme + Electric Emerald/Cyan Polish
+    theme_kt = cwd / "omnidroid-app/src/main/java/com/omnidroid/app/mobile/shared/compose/ui/OmnidroidTheme.kt"
+    edit(
+        theme_kt,
+        """private val DarkChromeColors =
+    ChromeColors(
+        panel = Color(0xFF1C1C1E),
+        panelSelected = Color(0xFF242424),
+        panelBorder = Color(0xFF2E2E2E),
+        content = Color.White,
+        muted = Color.White.copy(alpha = 0.72f),
+        faint = Color.White.copy(alpha = 0.42f),
+        pressed = Color.White.copy(alpha = 0.14f),
+        iconButton = Color(0xFF2A2A2A),
+        iconButtonBorder = Color(0xFF3A3A3A),
+        listRow = Color(0xFF161616),
+        listRowBorder = Color(0xFF2E2E2E),
+        menu = Color(0xFF1C1C1E),
+        progressBar = Color(0xF2121212),
+        progressBarBorder = Color(0xFF262626),
+        divider = Color.White.copy(alpha = 0.12f),
+        gameMenuAccent = Color(0xFF388D56),
+    )""",
+        """private val DarkChromeColors =
+    ChromeColors(
+        panel = Color(0xFF10151D),
+        panelSelected = Color(0xFF182230),
+        panelBorder = Color(0xFF243144),
+        content = Color(0xFFF5F8FC),
+        muted = Color(0xFFD6E0EC).copy(alpha = 0.76f),
+        faint = Color(0xFFD6E0EC).copy(alpha = 0.44f),
+        pressed = Color(0xFF00E676).copy(alpha = 0.16f),
+        iconButton = Color(0xFF17202C),
+        iconButtonBorder = Color(0xFF2B3A4E),
+        listRow = Color(0xFF0D1219),
+        listRowBorder = Color(0xFF202B3A),
+        menu = Color(0xFF10151D),
+        progressBar = Color(0xF20A0E14),
+        progressBarBorder = Color(0xFF223042),
+        divider = Color(0xFF263345),
+        gameMenuAccent = Color(0xFF00E676),
+    )""",
+    )
+    color_kt = cwd / "omnidroid-app/src/release/java/com/omnidroid/app/mobile/shared/compose/ui/Color.kt"
+    edit(
+        color_kt,
+        "val md_theme_dark_background = Color(0xFF0B0B0B)",
+        "val md_theme_dark_background = Color(0xFF06090E)",
+    )
+    edit(
+        color_kt,
+        "val md_theme_dark_surface = Color(0xFF0B0B0B)",
+        "val md_theme_dark_surface = Color(0xFF0B1017)",
+    )
+
+    # 7c. Virtual Gamepad Overlay Skin (Smoked Frosted Glass + Crisp Rim Highlight)
+    pad_theme = cwd / "omnidroid-touchinput/src/main/java/com/omnidroid/touchinput/radial/OmnidroidPadTheme.kt"
+    edit(
+        pad_theme,
+        """    val level1Fill: Color = if (isBlack) Color.Transparent else (tint?.copy(alpha = 0.10f) ?: gray(1.0f, 0.10f)),
+    val level1Border: Color = if (isBlack) Color(1.0f, 1.0f, 1.0f, 0.15f) else Color.Transparent,
+    val level1BorderWidth: Dp = if (isBlack) 1.dp else 0.dp,
+    val level1Shadow: Color = if (isBlack) Color.Transparent else DefaultShadowColor.copy(0.10f),
+    val level1ShadowWidth: Dp = 4.dp,
+    val level2Fill: Color = if (isBlack) Color.Transparent else (tint?.copy(alpha = 0.125f) ?: gray(1.0f, 0.125f)),
+    val level2FillPressed: Color =
+        if (isBlack) {
+            Color(1.0f, 1.0f, 1.0f, 0.25f)
+        } else {
+            tint?.copy(alpha = 0.25f) ?: gray(0.0f, 0.125f)
+        },
+    val level2Border: Color = if (isBlack) Color(1.0f, 1.0f, 1.0f, 0.22f) else Color.Transparent,
+    val level2BorderWidth: Dp = if (isBlack) 1.dp else 0.dp,
+    val level2Shadow: Color = if (isBlack) Color.Transparent else DefaultShadowColor.copy(0.05f),
+    val level2ShadowWidth: Dp = 4.dp,
+    val level3Fill: Color =
+        if (isBlack) Color(0.0f, 0.0f, 0.0f, 0.50f) else (tint?.copy(alpha = 0.50f) ?: gray(1.0f, 0.50f)),
+    val level3FillPressed: Color =
+        if (isBlack) {
+            Color(1.0f, 1.0f, 1.0f, 0.30f)
+        } else {
+            tint?.copy(alpha = 0.75f) ?: gray(0.0f, 0.50f)
+        },
+    val level3Border: Color = if (isBlack) Color(1.0f, 1.0f, 1.0f, 0.45f) else Color.Transparent,
+    val level3BorderPressed: Color = if (isBlack) Color(1.0f, 1.0f, 1.0f, 0.85f) else Color.Transparent,
+    val level3BorderWidth: Dp = if (isBlack) 1.5.dp else 0.dp,""",
+        """    val level1Fill: Color = if (isBlack) Color.Transparent else (tint?.copy(alpha = 0.14f) ?: Color(0.05f, 0.08f, 0.12f, 0.32f)),
+    val level1Border: Color = if (isBlack) Color(1.0f, 1.0f, 1.0f, 0.22f) else (tint?.copy(alpha = 0.32f) ?: Color(0.75f, 0.88f, 1.0f, 0.18f)),
+    val level1BorderWidth: Dp = 1.dp,
+    val level1Shadow: Color = if (isBlack) Color.Transparent else DefaultShadowColor.copy(0.22f),
+    val level1ShadowWidth: Dp = 4.dp,
+    val level2Fill: Color = if (isBlack) Color.Transparent else (tint?.copy(alpha = 0.18f) ?: Color(0.07f, 0.11f, 0.16f, 0.40f)),
+    val level2FillPressed: Color =
+        if (isBlack) {
+            Color(1.0f, 1.0f, 1.0f, 0.28f)
+        } else {
+            tint?.copy(alpha = 0.34f) ?: Color(0.0f, 0.90f, 0.46f, 0.30f)
+        },
+    val level2Border: Color = if (isBlack) Color(1.0f, 1.0f, 1.0f, 0.28f) else (tint?.copy(alpha = 0.42f) ?: Color(0.82f, 0.92f, 1.0f, 0.24f)),
+    val level2BorderWidth: Dp = 1.dp,
+    val level2Shadow: Color = if (isBlack) Color.Transparent else DefaultShadowColor.copy(0.18f),
+    val level2ShadowWidth: Dp = 4.dp,
+    val level3Fill: Color =
+        if (isBlack) Color(0.03f, 0.05f, 0.08f, 0.62f) else (tint?.copy(alpha = 0.52f) ?: Color(0.08f, 0.12f, 0.18f, 0.60f)),
+    val level3FillPressed: Color =
+        if (isBlack) {
+            Color(1.0f, 1.0f, 1.0f, 0.34f)
+        } else {
+            tint?.copy(alpha = 0.80f) ?: Color(0.0f, 0.90f, 0.46f, 0.45f)
+        },
+    val level3Border: Color = if (isBlack) Color(1.0f, 1.0f, 1.0f, 0.55f) else (tint?.copy(alpha = 0.65f) ?: Color(0.85f, 0.94f, 1.0f, 0.36f)),
+    val level3BorderPressed: Color = if (isBlack) Color(1.0f, 1.0f, 1.0f, 0.92f) else Color(0.0f, 0.90f, 0.46f, 0.92f),
+    val level3BorderWidth: Dp = 1.25.dp,""",
+    )
+    edit(
+        pad_theme,
+        """            if (tint == null) return gray(0.0f, 0.50f)""",
+        """            if (tint == null) return Color(0.92f, 0.96f, 1.0f, 0.86f)""",
+    )
+    edit(
+        pad_theme,
+        """        } else {
+            gray(1.0f, 0.50f)
+        },""",
+        """        } else {
+            Color(0.96f, 1.0f, 0.98f, 1.0f)
+        },""",
+    )
+
+    print("PrimaRetro V22.9 (Skin Pro + All 9 Systems) (All 9 Systems: PS2, Wii/GC, 3DS, PSP, PS1, NDS, N64, SNES, GBA) applied cleanly!")
 
 
 if __name__ == "__main__":
