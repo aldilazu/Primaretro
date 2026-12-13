@@ -1,21 +1,17 @@
 #!/usr/bin/env python3
 """
-PrimaRetro V22 — Tahap 4 (PS2 + Wii/GC + 3DS + PSP + PS1 + NDS, 100% Source-Verified):
+PrimaRetro V22 FINAL (`22.8-final-allinone`) — Complete 5-Stage Source-Verified Optimization:
 - Custom Adreno 619 Mesa Turnip (axfl3-007 PGO) + libadrenotools + KGSL Turbo + GPU probe fallback
 - Custom-compiled Turnip-fixed ARMSX2 ARMv8.2-A core bundled in APK (`libarmsx2_libretro_android.so`)
-- PS2 (ARMSX2): Vulkan Turnip + VU1 Thread ("on") + Instant VU1 + Unsynchronized HW Download + AF 4x + Mipmapping + No-Interlacing
-- Wii & GameCube (Dolphin): Vulkan Turnip + Async Ubershaders ("2") + Scaled EFB Copy + Progressive Scan + crash-safe ART defaults
-- PSP (PPSSPP): Fixes dead UI key -> real `ppsspp_backend` ("vulkan"/"opengl"), JIT + Fast Memory + Fast I/O + 2x HD (`960x544`) + 8x AF + Smart 2D
-- Nintendo 3DS (Azahar): Vulkan Turnip + CPU JIT + HW Shader + Shader JIT + Disk Shader Cache + 2x (`800x480`) + Accurate Mul + New 3DS + HLE Audio
-- PS1 (PCSX ReARMed, verified from libretro/pcsx_rearmed/frontend/libretro_core_options.h):
-  * ARM64 Dynamic Recompiler (`pcsx_rearmed_drc = "enabled"`) + Threaded GPU Rendering (`enabled`)
-  * 2x Enhanced Resolution (`pcsx_rearmed_neon_enhancement_enable = "enabled"`, `no_main = "disabled"` — zero speed hack)
-  * RGB32 true-color output (`enabled`) + Dithering (`enabled`) + Hardware-accurate Gaussian SPU interpolation (`gaussian`) + Zero frameskip
-- Nintendo DS (melonDS DS, verified from JesseTG/melonds-ds/src/libretro/config/):
-  * Fixes upstream case bug `melonds_touch_mode = "Touch"` -> `"touch"`
-  * ARM64 JIT (`melonds_jit_enable = "enabled"`, branch & literal optimizations `"enabled"`, `jit_fast_memory = "disabled"` for Android ART safety)
-  * Threaded Software Renderer (`melonds_render_mode = "software"`, `melonds_threaded_renderer = "enabled"` — fastest & 100% accurate 3D)
-  * 16-bit Audio (`melonds_audio_bitdepth = "16bit"`) + Cubic audio interpolation (`melonds_audio_interpolation = "cubic"`)
+- Stage 2.5 — PS2 (ARMSX2): Vulkan Turnip + VU1 Thread ("on") + Instant VU1 + Unsynchronized HW Download + AF 4x + Mipmapping + No-Interlacing
+- Stage 2.5 — Wii & GameCube (Dolphin): Vulkan Turnip + Async Ubershaders ("2") + Scaled EFB Copy + Progressive Scan + crash-safe ART defaults
+- Stage 3   — PSP (PPSSPP): Fixes dead UI key -> real `ppsspp_backend` ("vulkan"/"opengl"), JIT + Fast Memory + Fast I/O + 2x HD (`960x544`) + 8x AF + Smart 2D
+- Stage 3   — Nintendo 3DS (Azahar): Vulkan Turnip + CPU JIT + HW Shader + Shader JIT + Disk Shader Cache + 2x (`800x480`) + Accurate Mul + New 3DS + HLE Audio
+- Stage 4   — PS1 (PCSX ReARMed): ARM64 DRC + Threaded GPU + 2x Enhanced Res + RGB32 + Dithering + Gaussian SPU + Zero frameskip
+- Stage 4   — Nintendo DS (melonDS DS): Fixes `"Touch"` -> `"touch"`, ARM64 JIT + Branch/Literal Opt + Threaded Software Renderer + 16-bit Cubic Audio
+- Stage 5   — N64 (Mupen64Plus-Next): Dynarec + 720p HD (`960x720` / `1280x720`) + 3-point Bilinear + 2x MSAA + FB/LOD Emulation + Async Color Copy + 8000 TxCache
+- Stage 5   — SNES (Snes9x): 4:3 + Hi-Res Merge Blending + 2x HD Mode 7 + Gaussian Audio + Zero unsafe hacks
+- Stage 5   — GBA (mGBA): Remove Known Idle Loops + Authentic GBA Color Correction + Low-Pass Audio Filter + Zero frameskip
 - Anti-Bloat Storage: 256 MB lean cache limit.
 Run from the checked-out Omnidroid root directory.
 """
@@ -35,13 +31,13 @@ def main() -> None:
     script_dir = Path(__file__).resolve().parent
     app_gradle = cwd / "omnidroid-app/build.gradle.kts"
 
-    # 1. Rebrand to Primaretro V22 Stage 4 (PS2 + Wii/GC + 3DS + PSP + PS1 + NDS)
+    # 1. Rebrand to Primaretro V22 Final (All 5 Stages Complete)
     edit(app_gradle, 'applicationId = "com.omnidroid"', 'applicationId = "com.aldilazu.primaretro.allinone"')
-    edit(app_gradle, "versionCode = 400", "versionCode = 429")
+    edit(app_gradle, "versionCode = 400", "versionCode = 430")
     edit(
         app_gradle,
         'versionName = "4.0.0" // Keep in sync with OmnidroidCores when you cut version tags',
-        'versionName = "22.7-stage4-ps1-nds"',
+        'versionName = "22.8-final-allinone"',
     )
     edit(app_gradle, 'resValue("string", "omnidroid_name", "Omnidroid")', 'resValue("string", "omnidroid_name", "Primaretro")')
     edit(app_gradle, 'buildConfigField("boolean", "GITHUB_UPDATES", "true")', 'buildConfigField("boolean", "GITHUB_UPDATES", "false")')
@@ -221,7 +217,77 @@ endif()""",
     # 5. Pure Architectural Hardware Defaults (ZERO speed hacks, best performance + best graphics)
     game_sys = cwd / "retrograde-app-shared/src/main/java/com/omnidroid/lib/library/GameSystem.kt"
 
-    # 5a. [Tahap 4 — PS1 PCSX ReARMed]: Verified directly against libretro/pcsx_rearmed/frontend/libretro_core_options.h
+    # 5a. [Tahap 5 — SNES Snes9x]: Verified against libretro/snes9x/master/libretro/libretro_core_options.h
+    snes_old = """                        SystemCoreConfig(
+                            CoreID.SNES9X,
+                            controllerConfigs =
+                                hashMapOf(
+                                    0 to arrayListOf(ControllerConfigs.SNES),
+                                    1 to arrayListOf(ControllerConfigs.SNES),
+                                ),"""
+    snes_new = """                        SystemCoreConfig(
+                            CoreID.SNES9X,
+                            defaultSettings =
+                                listOf(
+                                    CoreVariable("snes9x_aspect_ratio", "4:3"),
+                                    CoreVariable("snes9x_hires_blend", "merge"),
+                                    CoreVariable("snes9x_mode7_hires", "2x"),
+                                    CoreVariable("snes9x_audio_interpolation", "gaussian"),
+                                    CoreVariable("snes9x_reduce_sprite_flicker", "disabled"),
+                                    CoreVariable("snes9x_overclock_cycles", "disabled"),
+                                ),
+                            controllerConfigs =
+                                hashMapOf(
+                                    0 to arrayListOf(ControllerConfigs.SNES),
+                                    1 to arrayListOf(ControllerConfigs.SNES),
+                                ),"""
+    edit(game_sys, snes_old, snes_new)
+
+    # 5b. [Tahap 5 — GBA mGBA]: Verified against mgba-emu/mgba/master/src/platform/libretro/libretro_core_options.h
+    gba_old = """                            defaultSettings =
+                                listOf(
+                                    CoreVariable("mgba_audio_low_pass_filter", "enabled"),
+                                    CoreVariable("mgba_audio_low_pass_range", "60"),
+                                ),"""
+    gba_new = """                            defaultSettings =
+                                listOf(
+                                    CoreVariable("mgba_idle_optimization", "Remove Known"),
+                                    CoreVariable("mgba_color_correction", "GBA"),
+                                    CoreVariable("mgba_interframe_blending", "OFF"),
+                                    CoreVariable("mgba_frameskip", "0"),
+                                    CoreVariable("mgba_audio_low_pass_filter", "enabled"),
+                                    CoreVariable("mgba_audio_low_pass_range", "60"),
+                                ),"""
+    edit(game_sys, gba_old, gba_new)
+
+    # 5c. [Tahap 5 — N64 Mupen64Plus-Next]: Verified against libretro/mupen64plus-libretro-nx/develop/libretro/libretro_core_options.h
+    n64_old = """                            defaultSettings =
+                                listOf(
+                                    CoreVariable("mupen64plus-aspect", "4:3"),
+                                    CoreVariable("mupen64plus-43screensize", "320x240"),
+                                    CoreVariable("mupen64plus-169screensize", "640x360"),
+                                    CoreVariable("mupen64plus-MSAA", "0"),
+                                    CoreVariable("mupen64plus-CropMode", "Auto"),
+                                    CoreVariable("mupen64plus-FrameDuping", "True"),
+                                ),"""
+    n64_new = """                            defaultSettings =
+                                listOf(
+                                    CoreVariable("mupen64plus-cpucore", "dynamic_recompiler"),
+                                    CoreVariable("mupen64plus-aspect", "4:3"),
+                                    CoreVariable("mupen64plus-43screensize", "960x720"),
+                                    CoreVariable("mupen64plus-169screensize", "1280x720"),
+                                    CoreVariable("mupen64plus-BilinearMode", "3point"),
+                                    CoreVariable("mupen64plus-MSAA", "2"),
+                                    CoreVariable("mupen64plus-EnableFBEmulation", "True"),
+                                    CoreVariable("mupen64plus-EnableLODEmulation", "True"),
+                                    CoreVariable("mupen64plus-EnableCopyColorToRDRAM", "Async"),
+                                    CoreVariable("mupen64plus-MaxTxCacheSize", "8000"),
+                                    CoreVariable("mupen64plus-CropMode", "Auto"),
+                                    CoreVariable("mupen64plus-FrameDuping", "True"),
+                                ),"""
+    edit(game_sys, n64_old, n64_new)
+
+    # 5d. [Tahap 4 — PS1 PCSX ReARMed]: Verified against libretro/pcsx_rearmed/frontend/libretro_core_options.h
     psx_old = """                            defaultSettings =
                                 listOf(
                                     CoreVariable("pcsx_rearmed_drc", "disabled"),
@@ -244,7 +310,7 @@ endif()""",
                                 ),"""
     edit(game_sys, psx_old, psx_new)
 
-    # 5b. [Tahap 4 — Nintendo DS melonDS DS]: Verified directly against JesseTG/melonds-ds/src/libretro/config/
+    # 5e. [Tahap 4 — Nintendo DS melonDS DS]: Verified against JesseTG/melonds-ds/src/libretro/config/
     nds_old = """                            defaultSettings =
                                 listOf(
                                     CoreVariable("melonds_number_of_screen_layouts", "1"),
@@ -268,7 +334,7 @@ endif()""",
                                 ),"""
     edit(game_sys, nds_old, nds_new)
 
-    # 5c. [Tahap 3 — PSP PPSSPP]: Verified directly against hrydgard/ppsspp/libretro/libretro.cpp!
+    # 5f. [Tahap 3 — PSP PPSSPP]: Verified against hrydgard/ppsspp/libretro/libretro.cpp
     ppsspp_old = """                        SystemCoreConfig(
                             CoreID.PPSSPP,
                             defaultSettings =
@@ -330,7 +396,7 @@ endif()""",
                                     ),"""
     edit(game_sys, ppsspp_old, ppsspp_new)
 
-    # 5d. [Tahap 3 — 3DS Azahar]: Verified directly against azahar-emu/azahar/src/citra_libretro/core_settings.cpp!
+    # 5g. [Tahap 3 — 3DS Azahar]: Verified against azahar-emu/azahar/src/citra_libretro/core_settings.cpp
     azahar_old = """                            defaultSettings =
                                 listOf(
                                     CoreVariable("citra_shaders_accurate_mul", "disabled"),
@@ -360,7 +426,7 @@ endif()""",
                                 ),"""
     edit(game_sys, azahar_old, azahar_new)
 
-    # 5e. [Tahap 2.5 Max — PS2 ARMSX2]: Verified directly against ARMSX2/pcsx2-libretro/Main.cpp!
+    # 5h. [Tahap 2.5 Max — PS2 ARMSX2]: Verified against ARMSX2/pcsx2-libretro/Main.cpp
     armsx2_old = """                                    CoreVariable("armsx2_renderer", "OpenGL"),
                                     CoreVariable("armsx2_upscale", "1x"),
                                     CoreVariable("armsx2_blending_accuracy", "Basic"),
@@ -391,7 +457,7 @@ endif()""",
                                     CoreVariable("armsx2_no_interlacing_patches", "enabled"),"""
     edit(game_sys, armsx2_old, armsx2_new)
 
-    # 5f. [Tahap 2.5 Max — Wii & GameCube Dolphin]:
+    # 5i. [Tahap 2.5 Max — Wii & GameCube Dolphin]:
     dolphin_old = """                                    CoreVariable("dolphin_renderer", "Hardware"),
                                     CoreVariable("dolphin_graphics_api", "OpenGL"),
                                     CoreVariable("dolphin_call_back_audio_method", "0"),
@@ -433,7 +499,7 @@ endif()""",
     }""",
     )
 
-    print("PrimaRetro V22 Stage 4 (PS2 + Wii/GC + 3DS + PSP + PS1 + NDS) applied cleanly!")
+    print("PrimaRetro V22 FINAL (All 9 Systems: PS2, Wii/GC, 3DS, PSP, PS1, NDS, N64, SNES, GBA) applied cleanly!")
 
 
 if __name__ == "__main__":
