@@ -41,11 +41,11 @@ def main() -> None:
 
     # 1. Rebrand to Primaretro V22 Stage 3 (PS2 + Wii/GC + 3DS + PSP)
     edit(app_gradle, 'applicationId = "com.omnidroid"', 'applicationId = "com.aldilazu.primaretro.allinone"')
-    edit(app_gradle, "versionCode = 400", "versionCode = 427")
+    edit(app_gradle, "versionCode = 400", "versionCode = 428")
     edit(
         app_gradle,
         'versionName = "4.0.0" // Keep in sync with OmnidroidCores when you cut version tags',
-        'versionName = "22.5-stage3-3ds-psp"',
+        'versionName = "22.6-stage3.5-armsx2-turnip-fix"',
     )
     edit(app_gradle, 'resValue("string", "omnidroid_name", "Omnidroid")', 'resValue("string", "omnidroid_name", "Primaretro")')
     edit(app_gradle, 'buildConfigField("boolean", "GITHUB_UPDATES", "true")', 'buildConfigField("boolean", "GITHUB_UPDATES", "false")')
