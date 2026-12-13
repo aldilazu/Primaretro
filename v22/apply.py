@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-PrimaRetro V22 FINAL (`22.9-skin-pro`) — Complete 5-Stage Source-Verified Optimization:
+PrimaRetro V22 FINAL (`22.10-3ds-turbo`) — Complete 5-Stage Source-Verified Optimization:
 - Custom Adreno 619 Mesa Turnip (axfl3-007 PGO) + libadrenotools + KGSL Turbo + GPU probe fallback
 - Custom-compiled Turnip-fixed ARMSX2 ARMv8.2-A core bundled in APK (`libarmsx2_libretro_android.so`)
 - Stage 2.5 — PS2 (ARMSX2): Vulkan Turnip + VU1 Thread ("on") + Instant VU1 + Unsynchronized HW Download + AF 4x + Mipmapping + No-Interlacing
@@ -33,7 +33,7 @@ def main() -> None:
 
     # 1. Rebrand to Primaretro V22 Final (All 5 Stages Complete)
     edit(app_gradle, 'applicationId = "com.omnidroid"', 'applicationId = "com.aldilazu.primaretro.allinone"')
-    edit(app_gradle, "versionCode = 400", "versionCode = 431")
+    edit(app_gradle, "versionCode = 400", "versionCode = 432")
     edit(
         app_gradle,
         'versionName = "4.0.0" // Keep in sync with OmnidroidCores when you cut version tags',
@@ -411,13 +411,14 @@ endif()""",
     azahar_new = """                            defaultSettings =
                                 listOf(
                                     CoreVariable("citra_graphics_api", "Vulkan"),
+                                    CoreVariable("citra_async_shader_compilation", "enabled"),
                                     CoreVariable("citra_use_cpu_jit", "enabled"),
                                     CoreVariable("citra_use_hw_shader", "enabled"),
                                     CoreVariable("citra_use_shader_jit", "enabled"),
-                                    CoreVariable("citra_shaders_accurate_mul", "enabled"),
+                                    CoreVariable("citra_shaders_accurate_mul", "disabled"),
                                     CoreVariable("citra_use_disk_shader_cache", "enabled"),
                                     CoreVariable("citra_resolution_factor", "2"),
-                                    CoreVariable("citra_is_new_3ds", "New 3DS"),
+                                    CoreVariable("citra_is_new_3ds", "Old 3DS"),
                                     CoreVariable("citra_audio_emulation", "hle"),
                                     CoreVariable("citra_texture_filter", "none"),
                                     CoreVariable("citra_texture_sampling", "GameControlled"),
@@ -538,7 +539,7 @@ endif()""",
     ChromeColors(
         panel = Color(0xFF10151D),
         panelSelected = Color(0xFF182230),
-        panelBorder = Color(0xFF243144),
+        panelBorder = Color(0xFF243244),
         content = Color(0xFFF5F8FC),
         muted = Color(0xFFD6E0EC).copy(alpha = 0.76f),
         faint = Color(0xFFD6E0EC).copy(alpha = 0.44f),
