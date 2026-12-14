@@ -429,7 +429,7 @@ def main() -> None:
     assets_root.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(psp_zip, "r") as zf:
         zf.extractall(assets_root)
-    for _v in ("pianoblack", "classicgray", "mysticsilver", "huntergold", "godofwar"):
+    for _v in ("pianoblack", "classicgray", "mysticsilver", "ffpearl", "valkyria", "seventhdragon", "fftype0"):
         assert (assets_root / f"primaretro_skin/psp/{_v}/layout.json").is_file(), _v
         assert (assets_root / f"primaretro_skin/psp/{_v}/landscape/background.jpg").is_file(), _v
         assert (assets_root / f"primaretro_skin/psp/{_v}/portrait/background.jpg").is_file(), _v
