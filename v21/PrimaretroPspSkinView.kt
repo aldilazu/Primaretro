@@ -42,18 +42,20 @@ class PrimaretroPspSkinView(
     )
 
     companion object {
-        val variants = arrayOf("pianoblack", "classicgray", "mysticsilver", "huntergold", "godofwar")
+        val variants = arrayOf("pianoblack", "classicgray", "mysticsilver", "ffpearl", "valkyria", "seventhdragon", "fftype0")
         val names = arrayOf(
-            "Piano Black · Obsidian Chrome",
+            "Piano Black · Obsidian Gloss",
             "Classic Gray · 30th Anniversary",
             "Mystic Silver · Brushed Titanium",
-            "Monster Hunter · Gold Tribal",
-            "God of War · Crimson Spartan",
+            "Final Fantasy · Crystal Pearl",
+            "Valkyria Chronicles III · The Nameless",
+            "7th Dragon 2020 · Cyber Obsidian",
+            "Final Fantasy Type-0 · Suzaku Dark",
         )
 
         fun viewport(landscape: Boolean): RectF =
             if (landscape) {
-                RectF(0.230897010f, 0.122222222f, 0.769102990f, 0.797222222f)
+                RectF(0.225083056f, 0.137037037f, 0.789867110f, 0.845370370f)
             } else {
                 RectF(0.046296296f, 0.051495017f, 0.953703704f, 0.280315615f)
             }
@@ -272,7 +274,7 @@ class PrimaretroPspSkinView(
                     val shifted = RectF(dst)
                     if (engaged) {
                         shifted.inset(dst.width() * 0.025f, dst.height() * 0.025f)
-                        shifted.offset(analogX * dst.width() * 0.22f, analogY * dst.height() * 0.22f)
+                        shifted.offset(analogX * dst.width() * 0.18f, analogY * dst.height() * 0.18f)
                         canvas.drawBitmap(bmp, null, shifted, depressedPaint)
                     } else {
                         canvas.drawBitmap(bmp, null, dst, paint)
