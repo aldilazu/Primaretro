@@ -237,7 +237,7 @@ class PrimaVulkanRetroView(
                 data.enableMicrophone,
                 data.skipDuplicateFrames,
                 data.allowFrameCatchUp,
-                data.immersiveMode,
+                null, // Disable hidden 4-pass Immersive blur behind solid PSP skin
                 language,
             )
             LibretroDroid.setRumbleEnabled(data.rumbleEventsEnabled)
