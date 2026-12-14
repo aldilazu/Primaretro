@@ -242,7 +242,8 @@ def main() -> None:
                                     CoreVariable("ppsspp_io_timing_method", "Fast"),
                                     CoreVariable("ppsspp_internal_resolution", "1440x816"),
                                     CoreVariable("ppsspp_mulitsample_level", "Disabled"),
-                                    CoreVariable("ppsspp_texture_anisotropic_filtering", "disabled"),
+                                    CoreVariable("ppsspp_texture_anisotropic_filtering", "16x"),
+                                    CoreVariable("ppsspp_texture_filtering", "Auto max quality"),
                                     CoreVariable("ppsspp_cache_iso", "disabled"),
                                     CoreVariable("ppsspp_frame_duplication", "enabled"),
                                     CoreVariable("ppsspp_frameskip", "disabled"),
@@ -250,7 +251,7 @@ def main() -> None:
                                     CoreVariable("ppsspp_inflight_frames", "Up to 2"),
                                     CoreVariable("ppsspp_depth_raster", "off"),
                                     CoreVariable("ppsspp_skip_gpu_readbacks", "enabled"),
-                                    CoreVariable("ppsspp_lower_resolution_for_effects", "Aggressive"),
+                                    CoreVariable("ppsspp_lower_resolution_for_effects", "disabled"),
                                     CoreVariable("ppsspp_cheats", "enabled"),
                                 ),""",
     )
