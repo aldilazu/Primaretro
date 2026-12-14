@@ -429,9 +429,11 @@ def main() -> None:
     assets_root.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(psp_zip, "r") as zf:
         zf.extractall(assets_root)
-    assert (assets_root / "primaretro_skin/psp/pianoblack/landscape/background.jpg").is_file()
-    assert (assets_root / "primaretro_skin/psp/ceramicwhite/portrait/background.jpg").is_file()
-    assert (assets_root / "primaretro_skin/psp/classicgray/landscape/analog.png").is_file()
+    for _v in ("pianoblack", "classicgray", "mysticsilver", "huntergold", "godofwar"):
+        assert (assets_root / f"primaretro_skin/psp/{_v}/layout.json").is_file(), _v
+        assert (assets_root / f"primaretro_skin/psp/{_v}/landscape/background.jpg").is_file(), _v
+        assert (assets_root / f"primaretro_skin/psp/{_v}/portrait/background.jpg").is_file(), _v
+        assert (assets_root / f"primaretro_skin/psp/{_v}/landscape/analog.png").is_file(), _v
 
     mobile_game = game_dir / "MobileGameScreen.kt"
     edit(
