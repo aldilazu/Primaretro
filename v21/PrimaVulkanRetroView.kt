@@ -146,7 +146,11 @@ class PrimaVulkanRetroView(
         if (isInitializationFailed) return
         if (!stopEmulationThread()) return
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            runCatching {
+                holder.surface.setFrameRate(60.0f, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE)
+            }
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             runCatching {
                 holder.surface.setFrameRate(60.0f, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
             }
@@ -190,13 +194,16 @@ class PrimaVulkanRetroView(
         return true
     }
 
-    @Suppress("DEPRECATION")
     private fun getDefaultRefreshRate(): Float {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            context.display?.refreshRate ?: 60f
-        } else {
-            (context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay.refreshRate
-        }
+        val raw =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                context.display?.refreshRate ?: 60f
+            } else {
+                @Suppress("DEPRECATION")
+                (context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay.refreshRate
+            }
+        // PSP games run at 60 Hz; clamping 120 Hz panels to 60 Hz avoids FPSSync software-pacing jitter
+        return if (raw > 65f) 60f else raw
     }
 
     private fun buildShader(config: ShaderConfig): GLRetroShader {
