@@ -156,7 +156,8 @@ def main() -> None:
         "            immersiveMode = buildImmersiveModeConfiguration(enableImmersiveMode)",
         "            immersiveMode = buildImmersiveModeConfiguration(enableImmersiveMode)\n"
         "            nonBlockingVulkanPresent = true\n"
-        "            asyncVulkanPresentation = true",
+        "            asyncVulkanPresentation = false\n"
+        "            allowFrameCatchUp = system.id != SystemID.PSP",
     )
 
     # 5. Update BaseGameScreenViewModel.kt (return View from createRetroView + Float frameSpeed)
@@ -234,20 +235,22 @@ def main() -> None:
                             CoreID.PPSSPP,
                             defaultSettings =
                                 listOf(
-                                    CoreVariable("ppsspp_backend", "auto"),
+                                    CoreVariable("ppsspp_backend", "vulkan"),
                                     CoreVariable("ppsspp_cpu_core", "JIT"),
                                     CoreVariable("ppsspp_fast_memory", "enabled"),
                                     CoreVariable("ppsspp_ignore_bad_memory_access", "enabled"),
                                     CoreVariable("ppsspp_io_timing_method", "Fast"),
-                                    CoreVariable("ppsspp_internal_resolution", "960x544"),
-                                    CoreVariable("ppsspp_texture_anisotropic_filtering", "4x"),
+                                    CoreVariable("ppsspp_internal_resolution", "1440x816"),
+                                    CoreVariable("ppsspp_mulitsample_level", "Disabled"),
+                                    CoreVariable("ppsspp_texture_anisotropic_filtering", "disabled"),
+                                    CoreVariable("ppsspp_cache_iso", "enabled"),
                                     CoreVariable("ppsspp_frame_duplication", "enabled"),
                                     CoreVariable("ppsspp_frameskip", "disabled"),
                                     CoreVariable("ppsspp_auto_frameskip", "enabled"),
-                                    CoreVariable("ppsspp_inflight_frames", "Up to 1"),
+                                    CoreVariable("ppsspp_inflight_frames", "Up to 2"),
                                     CoreVariable("ppsspp_depth_raster", "off"),
                                     CoreVariable("ppsspp_skip_gpu_readbacks", "enabled"),
-                                    CoreVariable("ppsspp_lower_resolution_for_effects", "Balanced"),
+                                    CoreVariable("ppsspp_lower_resolution_for_effects", "Aggressive"),
                                     CoreVariable("ppsspp_cheats", "enabled"),
                                 ),""",
     )
@@ -436,6 +439,35 @@ def main() -> None:
         assert (assets_root / f"primaretro_skin/psp/{_v}/landscape/analog.png").is_file(), _v
 
     mobile_game = game_dir / "MobileGameScreen.kt"
+    edit(
+        mobile_game,
+        """            AndroidView(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .onGloballyPositioned { fullScreenPosition.value = it.boundsInRoot() },
+                factory = {
+                    viewModel.createRetroView(localContext, lifecycle)
+                },
+            )""",
+        """            val isPspSkinActive =
+                currentControllerConfig?.touchControllerID == TouchControllerID.PSP &&
+                    touchControlsVisibleState.value
+            val pspViewportRect = PrimaretroPspSkinView.viewport(isLandscape)
+            AndroidView(
+                modifier =
+                    (if (isPspSkinActive) {
+                        Modifier
+                            .offset(x = maxWidth * pspViewportRect.left, y = maxHeight * pspViewportRect.top)
+                            .size(width = maxWidth * pspViewportRect.width(), height = maxHeight * pspViewportRect.height())
+                    } else {
+                        Modifier.fillMaxSize()
+                    }).onGloballyPositioned { fullScreenPosition.value = it.boundsInRoot() },
+                factory = {
+                    viewModel.createRetroView(localContext, lifecycle)
+                },
+            )""",
+    )
     edit(
         mobile_game,
         """                    }, update = {
