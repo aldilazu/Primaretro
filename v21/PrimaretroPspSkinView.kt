@@ -53,7 +53,7 @@ class PrimaretroPspSkinView(
 
         fun viewport(landscape: Boolean): RectF =
             if (landscape) {
-                RectF(0.217607973f, 0.107407407f, 0.782392027f, 0.815740741f)
+                RectF(0.230897010f, 0.122222222f, 0.769102990f, 0.797222222f)
             } else {
                 RectF(0.046296296f, 0.051495017f, 0.953703704f, 0.280315615f)
             }
@@ -330,7 +330,7 @@ class PrimaretroPspSkinView(
 
     private fun hit(x: Float, y: Float): Control? =
         controls
-            .filter { abs(x - it.x) <= it.w * 0.60f && abs(y - it.y) <= it.h * 0.60f }
+            .filter { abs(x - it.x) <= it.w * 0.64f && abs(y - it.y) <= it.h * 0.64f }
             .minByOrNull { ((x - it.x) / it.w).pow(2) + ((y - it.y) / it.h).pow(2) }
 
     private fun makeFinger(c: Control, x: Float, y: Float): Finger {
