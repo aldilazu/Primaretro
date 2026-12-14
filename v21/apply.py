@@ -5,6 +5,7 @@ Run from the checked-out Lemuroid root directory AFTER v14..v20 patches.
 """
 from pathlib import Path
 import shutil
+import json
 import zipfile
 
 
@@ -537,6 +538,41 @@ def main() -> None:
                 }
             } else {""",
     )
+
+    # 11. GBA V4 Landscape 3:2 Tight LCD Bezel + Enlarged D-Pad / A / B / Corner L & R (All 6 Skins)
+    gba_v4_zip = v21_dir / "gba_landscape_v4.zip"
+    assert gba_v4_zip.is_file(), f"Missing {gba_v4_zip}"
+    with zipfile.ZipFile(gba_v4_zip, "r") as zf:
+        zf.extractall(assets_root)
+    gba_layout = json.loads((assets_root / "primaretro_skin/v16/layout.json").read_text())
+    gba_codes = {
+        "a": "KeyEvent.KEYCODE_BUTTON_A",
+        "b": "KeyEvent.KEYCODE_BUTTON_B",
+        "l": "KeyEvent.KEYCODE_BUTTON_L1",
+        "r": "KeyEvent.KEYCODE_BUTTON_R1",
+        "select": "KeyEvent.KEYCODE_BUTTON_SELECT",
+        "start": "KeyEvent.KEYCODE_BUTTON_START",
+    }
+
+    def _gba_controls(ori: str) -> str:
+        items = []
+        for n, coords in gba_layout[ori]["controls"].items():
+            fs = ", ".join(f"{float(c):.9f}f" for c in coords)
+            items.append(f'                Control("{n}", {fs}, {gba_codes.get(n, "0")})')
+        return "listOf(\n" + ",\n".join(items) + "\n            )"
+
+    gba_skin_kt = game_dir / "PrimaretroSkinView.kt"
+    gba_src = gba_skin_kt.read_text()
+    c_start = gba_src.index("        private fun controls(landscape: Boolean): List<Control> =")
+    c_end = gba_src.index("    private val prefs=", c_start)
+    gba_src = (
+        gba_src[:c_start]
+        + "        private fun controls(landscape: Boolean): List<Control> =\n"
+        + f"            if (landscape) {_gba_controls('landscape')} else {_gba_controls('portrait')}\n"
+        + "    }\n"
+        + gba_src[c_end:]
+    )
+    gba_skin_kt.write_text(gba_src)
 
     print(f"PrimaRetro V21 Vulkan PSP patch applied cleanly ({migrated} files migrated to omni-libretrodroid)")
 
