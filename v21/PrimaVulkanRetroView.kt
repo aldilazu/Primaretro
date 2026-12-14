@@ -168,7 +168,7 @@ class PrimaVulkanRetroView(
 
     override fun surfaceDestroyed(holder: SurfaceHolder) {
         Timber.i("PrimaVulkanRetroView: surfaceDestroyed")
-        if (!stopEmulationThread()) return
+        stopEmulationThread()
         runCatching { LibretroDroid.onSurfaceDestroyed() }
     }
 
@@ -182,7 +182,7 @@ class PrimaVulkanRetroView(
         val thread = emulationThread ?: return true
         thread.requestStop()
         try {
-            thread.join(1000)
+            thread.join(2500)
         } catch (e: InterruptedException) {
             Timber.w(e, "Interrupted waiting for Vulkan emulation thread")
         }
