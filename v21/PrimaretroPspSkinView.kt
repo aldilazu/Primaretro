@@ -12,6 +12,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import com.swordfish.lemuroid.app.shared.settings.HapticFeedbackMode
+import org.json.JSONObject
 import kotlin.math.*
 
 /**
@@ -41,19 +42,32 @@ class PrimaretroPspSkinView(
     )
 
     companion object {
-        val variants = arrayOf("pianoblack", "ceramicwhite", "classicgray")
+        val variants = arrayOf("pianoblack", "classicgray", "mysticsilver", "huntergold", "godofwar")
         val names = arrayOf(
-            "Piano Black · PSP-3000",
-            "Ceramic White · PS5",
-            "Classic Gray · 30th Anniv",
+            "Piano Black · Obsidian Chrome",
+            "Classic Gray · 30th Anniversary",
+            "Mystic Silver · Brushed Titanium",
+            "Monster Hunter · Gold Tribal",
+            "God of War · Crimson Spartan",
         )
 
         fun viewport(landscape: Boolean): RectF =
             if (landscape) {
-                RectF(0.197674419f, 0.079629630f, 0.802325581f, 0.837962963f)
+                RectF(0.217607973f, 0.107407407f, 0.782392027f, 0.815740741f)
             } else {
-                RectF(0.033333333f, 0.051495017f, 0.966666667f, 0.286960133f)
+                RectF(0.046296296f, 0.051495017f, 0.953703704f, 0.280315615f)
             }
+
+        private val keyCodes = mapOf(
+            "l" to KeyEvent.KEYCODE_BUTTON_L1,
+            "r" to KeyEvent.KEYCODE_BUTTON_R1,
+            "triangle" to KeyEvent.KEYCODE_BUTTON_X,
+            "circle" to KeyEvent.KEYCODE_BUTTON_A,
+            "cross" to KeyEvent.KEYCODE_BUTTON_B,
+            "square" to KeyEvent.KEYCODE_BUTTON_Y,
+            "select" to KeyEvent.KEYCODE_BUTTON_SELECT,
+            "start" to KeyEvent.KEYCODE_BUTTON_START,
+        )
 
         private val faceNames = setOf("triangle", "circle", "cross", "square")
 
@@ -193,8 +207,29 @@ class PrimaretroPspSkinView(
 
     private fun sprite(name: String): Bitmap = sprites.getOrPut(name) { loadBitmap("$name.png") }
 
+    private fun loadVariantControls(): List<Control> {
+        return runCatching {
+            val raw = context.assets.open("primaretro_skin/psp/$variant/layout.json").bufferedReader().use { it.readText() }
+            val obj = JSONObject(raw).getJSONObject(orientation()).getJSONObject("controls")
+            val order = listOf("l", "r", "dpad", "analog", "triangle", "circle", "cross", "square", "menu", "fast", "select", "start")
+            order.mapNotNull { name ->
+                if (!obj.has(name)) return@mapNotNull null
+                val a = obj.getJSONArray(name)
+                Control(
+                    name = name,
+                    x = a.getDouble(0).toFloat(),
+                    y = a.getDouble(1).toFloat(),
+                    w = a.getDouble(2).toFloat(),
+                    h = a.getDouble(3).toFloat(),
+                    code = keyCodes[name] ?: 0,
+                )
+            }
+        }.getOrElse { controls(landscape) }
+    }
+
     private fun reload() {
         sprites.clear()
+        controls = loadVariantControls()
         background = loadBitmap("background.jpg")
         invalidate()
     }
