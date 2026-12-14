@@ -155,7 +155,7 @@ def main() -> None:
         vm_retro,
         "            immersiveMode = buildImmersiveModeConfiguration(enableImmersiveMode)",
         "            immersiveMode = buildImmersiveModeConfiguration(enableImmersiveMode)\n"
-        "            nonBlockingVulkanPresent = true\n"
+        "            nonBlockingVulkanPresent = system.id != SystemID.PSP\n"
         "            asyncVulkanPresentation = false\n"
         "            allowFrameCatchUp = system.id != SystemID.PSP",
     )
@@ -243,7 +243,7 @@ def main() -> None:
                                     CoreVariable("ppsspp_internal_resolution", "1440x816"),
                                     CoreVariable("ppsspp_mulitsample_level", "Disabled"),
                                     CoreVariable("ppsspp_texture_anisotropic_filtering", "disabled"),
-                                    CoreVariable("ppsspp_cache_iso", "enabled"),
+                                    CoreVariable("ppsspp_cache_iso", "disabled"),
                                     CoreVariable("ppsspp_frame_duplication", "enabled"),
                                     CoreVariable("ppsspp_frameskip", "disabled"),
                                     CoreVariable("ppsspp_auto_frameskip", "enabled"),
@@ -631,6 +631,49 @@ def main() -> None:
                                     CoreVariable("citra_enable_touch_touchscreen", "enabled"),
                                     CoreVariable("citra_enable_mouse_touchscreen", "disabled"),
                                 ),""",
+    )
+
+    # 13. V21.12: Add (1x)/(2x)/(3x) multiplier labels to PSP internal resolution setting
+    core_opt_kt = app_src / "com/swordfish/lemuroid/app/shared/coreoptions/LemuroidCoreOption.kt"
+    edit(
+        core_opt_kt,
+        """    fun getEntries(context: Context): List<String> {
+        if (exposedSetting.values.isEmpty()) {
+            return coreOption.optionValues.map { it.capitalize() }
+        }""",
+        """    fun getEntries(context: Context): List<String> {
+        if (exposedSetting.values.isEmpty()) {
+            if (exposedSetting.key == "ppsspp_internal_resolution") {
+                return coreOption.optionValues.map { value ->
+                    val w = value.substringBefore("x").toDoubleOrNull()
+                    if (w != null && w >= 480.0) {
+                        val mult = w / 480.0
+                        val tag = if (mult % 1.0 == 0.0) "${mult.toInt()}x" else String.format(java.util.Locale.US, "%.1fx", mult)
+                        "$value ($tag)"
+                    } else {
+                        value
+                    }
+                }
+            }
+            return coreOption.optionValues.map { it.capitalize() }
+        }""",
+    )
+
+    # 14. V21.12: Remove non-editable "Custom skins per console" link from main SettingsScreen
+    settings_kt = app_src / "com/swordfish/lemuroid/app/mobile/feature/settings/general/SettingsScreen.kt"
+    edit(
+        settings_kt,
+        """        LemuroidSettingsMenuLink(
+            title = { Text("Custom skins per console") },
+            subtitle = { Text("Import background and normal / pressed button images") },
+            onClick = {
+                AlertDialog.Builder(context)
+                    .setTitle("Custom skins")
+                    .setMessage("Open a game, hold the Menu button, then select Skin & touch controls. Choose Customize skin & buttons for non-GBA consoles. Portrait and landscape are saved separately.")
+                    .setPositiveButton("OK", null).show()
+            },
+        )""",
+        "",
     )
 
     print(f"PrimaRetro V21 Vulkan PSP patch applied cleanly ({migrated} files migrated to omni-libretrodroid)")
