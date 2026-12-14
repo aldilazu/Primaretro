@@ -44,7 +44,7 @@ class PrimaretroPspSkinView(
     companion object {
         val variants = arrayOf("pianoblack", "classicgray", "mysticsilver", "ffpearl", "valkyria", "seventhdragon", "fftype0")
         val names = arrayOf(
-            "Piano Black · Obsidian Gloss",
+            "Smoke Black · Translucent Obsidian",
             "Classic Gray · 30th Anniversary",
             "Mystic Silver · Brushed Titanium",
             "Final Fantasy · Crystal Pearl",
@@ -349,14 +349,14 @@ class PrimaretroPspSkinView(
                 }
             }
             "analog" -> {
-                var dx = (x - c.x) / (c.w * 0.55f)
-                var dy = (y - c.y) / (c.h * 0.55f)
+                var dx = (x - c.x) / (c.w * 0.32f)
+                var dy = (y - c.y) / (c.h * 0.32f)
                 val mag = hypot(dx, dy)
                 if (mag > 1f) {
                     dx /= mag
                     dy /= mag
                 }
-                if (mag < 0.08f) {
+                if (mag < 0.05f) {
                     dx = 0f
                     dy = 0f
                 }
