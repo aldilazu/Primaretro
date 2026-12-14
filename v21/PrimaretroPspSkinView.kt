@@ -167,6 +167,8 @@ class PrimaretroPspSkinView(
     private var analogX = 0f
     private var analogY = 0f
     private var fastLong = false
+    private val dpadClipPath = Path()
+    private val dpadOval = RectF()
 
     private val openPicker = Runnable {
         if ("fast" in active) {
@@ -242,16 +244,11 @@ class PrimaretroPspSkinView(
                     }
                 }
                 "dpad" -> {
-                    val down = dpadX != 0 || dpadY != 0
-                    if (down) {
-                        canvas.drawBitmap(bmp, null, dst, recessPaint)
-                        val inner = RectF(dst)
-                        inner.inset(dst.width() * 0.032f, dst.height() * 0.032f)
-                        inner.offset(dpadX * dst.width() * 0.022f, dpadY * dst.height() * 0.022f)
-                        canvas.drawBitmap(bmp, null, inner, depressedPaint)
-                    } else {
-                        canvas.drawBitmap(bmp, null, dst, paint)
-                    }
+                    canvas.drawBitmap(bmp, null, dst, paint)
+                    if (dpadY < 0) drawDpadSegment(canvas, bmp, dst, -135f, 0, -1)
+                    if (dpadX > 0) drawDpadSegment(canvas, bmp, dst, -45f, 1, 0)
+                    if (dpadY > 0) drawDpadSegment(canvas, bmp, dst, 45f, 0, 1)
+                    if (dpadX < 0) drawDpadSegment(canvas, bmp, dst, 135f, -1, 0)
                 }
                 else -> {
                     if (c.name in active) {
@@ -268,6 +265,34 @@ class PrimaretroPspSkinView(
         }
     }
 
+    private fun drawDpadSegment(
+        canvas: Canvas,
+        bmp: Bitmap,
+        dst: RectF,
+        startAngle: Float,
+        dirX: Int,
+        dirY: Int,
+    ) {
+        val cx = dst.centerX()
+        val cy = dst.centerY()
+        val r = min(dst.width(), dst.height()) * 0.425f
+        dpadOval.set(cx - r, cy - r, cx + r, cy + r)
+        dpadClipPath.reset()
+        dpadClipPath.moveTo(cx, cy)
+        dpadClipPath.arcTo(dpadOval, startAngle, 90f, false)
+        dpadClipPath.close()
+
+        val saved = canvas.save()
+        canvas.clipPath(dpadClipPath)
+        canvas.drawBitmap(bmp, null, dst, recessPaint)
+        val capCx = cx + dirX * dst.width() * 0.27f
+        val capCy = cy + dirY * dst.height() * 0.27f
+        canvas.translate(0f, dst.height() * 0.016f)
+        canvas.scale(0.91f, 0.91f, capCx, capCy)
+        canvas.drawBitmap(bmp, null, dst, depressedPaint)
+        canvas.restoreToCount(saved)
+    }
+
     private fun hit(x: Float, y: Float): Control? =
         controls
             .filter { abs(x - it.x) <= it.w * 0.60f && abs(y - it.y) <= it.h * 0.60f }
@@ -281,8 +306,8 @@ class PrimaretroPspSkinView(
                 if (max(abs(dx), abs(dy)) < 0.20f) {
                     Finger(c)
                 } else {
-                    val ix = if (abs(dx) >= abs(dy) * 0.45f) dx.sign.toInt() else 0
-                    val iy = if (abs(dy) >= abs(dx) * 0.45f) dy.sign.toInt() else 0
+                    val ix = if (abs(dx) >= abs(dy) * 0.55f) dx.sign.toInt() else 0
+                    val iy = if (abs(dy) >= abs(dx) * 0.55f) dy.sign.toInt() else 0
                     Finger(c, dx = ix, dy = iy)
                 }
             }
