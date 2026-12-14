@@ -500,7 +500,7 @@ def main() -> None:
                 if (touchControlsVisibleState.value) {
                     when (currentControllerConfig?.touchControllerID) {
                         TouchControllerID.PSP -> PrimaretroPspSkinView.viewport(isLandscape)
-                        TouchControllerID.GBA -> PrimaretroSkinView.viewport(isLandscape)
+                        TouchControllerID.GBA -> PrimaretroSkinView.viewport(isLandscape, maxWidth.value / maxHeight.value.coerceAtLeast(1f))
                         else -> null
                     }
                 } else {
