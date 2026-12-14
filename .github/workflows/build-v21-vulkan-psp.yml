@@ -59,8 +59,8 @@ jobs:
           shared='retrograde-app-shared/src/main/java/com/swordfish/lemuroid/lib/'
           g=app+'/build.gradle.kts'
           edit(g,'applicationId = "com.swordfish.lemuroid"','applicationId = "com.aldilazu.primaretro.allinone"\n        ndk { abiFilters.add("arm64-v8a") }')
-          edit(g,'versionCode = 252','versionCode = 264')
-          edit(g,'versionName = "1.17.0"','versionName = "21.4-ps5-psp-gba32"')
+          edit(g,'versionCode = 252','versionCode = 265')
+          edit(g,'versionName = "1.17.0"','versionName = "21.5-ps5-psp-gba32-azahar3ds"')
           edit(g,'signingConfig = signingConfigs["release"]','signingConfig = signingConfigs["debug"]')
           edit(g,'resValue("string", "lemuroid_name", "Lemuroid")','resValue("string", "lemuroid_name", "Primaretro")')
           edit(g,'isMinifyEnabled = true','isMinifyEnabled = true\n            isShrinkResources = true')
@@ -138,6 +138,12 @@ jobs:
           readelf -h /tmp/ppsspp_core/ppsspp_libretro_android.so | grep -q AArch64
           strings /tmp/ppsspp_core/ppsspp_libretro_android.so | grep -q vkCreateInstance
           cp /tmp/ppsspp_core/ppsspp_libretro_android.so "$dest/libppsspp_libretro_android.so"
+          curl -fSL -o /tmp/azahar_libretro.zip \
+            "https://github.com/azahar-emu/azahar/releases/download/2127.1.1/azahar-libretro-android-arm64-v8a-2127.1.1.zip"
+          unzip -o -j /tmp/azahar_libretro.zip -d /tmp/azahar_core
+          test -s /tmp/azahar_core/azahar_libretro.so
+          readelf -h /tmp/azahar_core/azahar_libretro.so | grep -q AArch64
+          cp /tmp/azahar_core/azahar_libretro.so "$dest/libcitra_libretro_android.so"
       - name: Compile signed test APK (with native Vulkan liblibretrodroid.so)
         run: bash gradlew --no-daemon :lemuroid-app:assembleFreeDynamicRelease || (sleep 20 && bash gradlew --no-daemon :lemuroid-app:assembleFreeDynamicRelease)
       - name: Verify native Vulkan libraries and APK signature
