@@ -800,12 +800,40 @@ def main() -> None:
         }""",
     )
 
-    # 16. V21.15: GBA Maximum HD Graphics (CUT3 High default + mGBA Color Correction Auto + mix_smart blending)
+    # 16. V21.16: GBA Ultimate Optimized HD Graphics (mathematically maxed CUT3 + HD Mode lock + mGBA Color Auto + mix_smart)
     shader_chooser_kt = app_src / "com/swordfish/lemuroid/app/shared/game/ShaderChooser.kt"
+    gba_ultimate_cut3 = """ShaderConfig.CUT3(
+                useDynamicBlend = true,
+                blendMinContrastEdge = 0.05f,
+                blendMaxContrastEdge = 0.45f,
+                blendMinSharpness = 0.0f,
+                blendMaxSharpness = 0.85f,
+                edgeUseFastLuma = false,
+                softEdgesSharpening = true,
+                softEdgesSharpeningAmount = 1.0f,
+                hardEdgesSearchMaxError = 0.25f,
+                hardEdgesSearchMaxDistance = 8,
+            )"""
     edit(
         shader_chooser_kt,
         "SystemID.GBA -> ShaderConfig.LCD",
-        "SystemID.GBA -> getHighQualityHdMode(system)",
+        f"SystemID.GBA -> {gba_ultimate_cut3}",
+    )
+    edit(
+        shader_chooser_kt,
+        """    private fun getHDShaderForSystem(
+        system: GameSystem,
+        hdModeQuality: HDModeQuality,
+    ): ShaderConfig {
+        return when (hdModeQuality) {""",
+        f"""    private fun getHDShaderForSystem(
+        system: GameSystem,
+        hdModeQuality: HDModeQuality,
+    ): ShaderConfig {{
+        if (system.id == SystemID.GBA) {{
+            return {gba_ultimate_cut3}
+        }}
+        return when (hdModeQuality) {{""",
     )
     edit(
         game_system_kt,
