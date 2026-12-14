@@ -154,7 +154,7 @@ def main() -> None:
     edit(
         vm_retro,
         "            immersiveMode = buildImmersiveModeConfiguration(enableImmersiveMode)",
-        "            immersiveMode = buildImmersiveModeConfiguration(enableImmersiveMode)\n"
+        "            immersiveMode = if (system.id == SystemID.PSP || system.id == SystemID.GBA) null else buildImmersiveModeConfiguration(enableImmersiveMode)\n"
         "            nonBlockingVulkanPresent = system.id != SystemID.PSP\n"
         "            asyncVulkanPresentation = false\n"
         "            allowFrameCatchUp = system.id != SystemID.PSP",
@@ -213,12 +213,57 @@ def main() -> None:
         "this.frameSpeed = if (fastForwardEnabled) 2f else 1f",
     )
 
-    # 7. Update GameViewModelSaves.kt (takeScreenshot on SurfaceView)
+    # 7. Update GameViewModelSaves.kt (GLSurfaceView takeScreenshot + Android 8+ PixelCopy for Vulkan SurfaceView)
     vm_saves = app_src / "com/swordfish/lemuroid/app/shared/game/viewmodel/GameViewModelSaves.kt"
     edit(
         vm_saves,
-        "retroGameView.retroGameView?.takeScreenshot(previewSize, 3)",
-        "(retroGameView.retroGameView?.asSurfaceView() as? android.opengl.GLSurfaceView)?.takeScreenshot(previewSize, 3)",
+        "val preview = retroGameView.retroGameView?.takeScreenshot(previewSize, 3)",
+        """val surfaceView = retroGameView.retroGameView?.asSurfaceView()
+        val preview =
+            if (surfaceView is android.opengl.GLSurfaceView) {
+                surfaceView.takeScreenshot(previewSize, 3)
+            } else if (
+                surfaceView != null &&
+                android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
+                surfaceView.width > 0 &&
+                surfaceView.height > 0
+            ) {
+                kotlinx.coroutines.suspendCancellableCoroutine<android.graphics.Bitmap?> { cont ->
+                    runCatching {
+                        val bmp =
+                            android.graphics.Bitmap.createBitmap(
+                                surfaceView.width,
+                                surfaceView.height,
+                                android.graphics.Bitmap.Config.ARGB_8888,
+                            )
+                        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+                        android.view.PixelCopy.request(
+                            surfaceView,
+                            bmp,
+                            { result ->
+                                if (cont.isActive) {
+                                    if (result == android.view.PixelCopy.SUCCESS) {
+                                        val scaledH = (previewSize * bmp.height / bmp.width).coerceAtLeast(1)
+                                        val scaled = android.graphics.Bitmap.createScaledBitmap(bmp, previewSize, scaledH, true)
+                                        if (scaled !== bmp) bmp.recycle()
+                                        cont.resumeWith(Result.success(scaled))
+                                    } else {
+                                        bmp.recycle()
+                                        cont.resumeWith(Result.success(null))
+                                    }
+                                } else {
+                                    bmp.recycle()
+                                }
+                            },
+                            handler,
+                        )
+                    }.onFailure {
+                        if (cont.isActive) cont.resumeWith(Result.success(null))
+                    }
+                }
+            } else {
+                null
+            }""",
     )
 
     # 8. Tune PPSSPP default core options in GameSystem.kt for Vulkan + Snapdragon 695 / Adreno 619
@@ -451,16 +496,22 @@ def main() -> None:
                     viewModel.createRetroView(localContext, lifecycle)
                 },
             )""",
-        """            val isPspSkinActive =
-                currentControllerConfig?.touchControllerID == TouchControllerID.PSP &&
-                    touchControlsVisibleState.value
-            val pspViewportRect = PrimaretroPspSkinView.viewport(isLandscape)
+        """            val activeSkinViewport =
+                if (touchControlsVisibleState.value) {
+                    when (currentControllerConfig?.touchControllerID) {
+                        TouchControllerID.PSP -> PrimaretroPspSkinView.viewport(isLandscape)
+                        TouchControllerID.GBA -> PrimaretroSkinView.viewport(isLandscape)
+                        else -> null
+                    }
+                } else {
+                    null
+                }
             AndroidView(
                 modifier =
-                    (if (isPspSkinActive) {
+                    (if (activeSkinViewport != null) {
                         Modifier
-                            .offset(x = maxWidth * pspViewportRect.left, y = maxHeight * pspViewportRect.top)
-                            .size(width = maxWidth * pspViewportRect.width(), height = maxHeight * pspViewportRect.height())
+                            .offset(x = maxWidth * activeSkinViewport.left, y = maxHeight * activeSkinViewport.top)
+                            .size(width = maxWidth * activeSkinViewport.width(), height = maxHeight * activeSkinViewport.height())
                     } else {
                         Modifier.fillMaxSize()
                     }).onGloballyPositioned { fullScreenPosition.value = it.boundsInRoot() },
@@ -747,6 +798,39 @@ def main() -> None:
                 CircularProgressIndicator()
             }
         }""",
+    )
+
+    # 16. V21.15: GBA Maximum HD Graphics (CUT3 High default + mGBA Color Correction Auto + mix_smart blending)
+    shader_chooser_kt = app_src / "com/swordfish/lemuroid/app/shared/game/ShaderChooser.kt"
+    edit(
+        shader_chooser_kt,
+        "SystemID.GBA -> ShaderConfig.LCD",
+        "SystemID.GBA -> getHighQualityHdMode(system)",
+    )
+    edit(
+        game_system_kt,
+        """                        SystemCoreConfig(
+                            CoreID.MGBA,
+                            exposedSettings =""",
+        """                        SystemCoreConfig(
+                            CoreID.MGBA,
+                            defaultSettings =
+                                listOf(
+                                    CoreVariable("mgba_color_correction", "Auto"),
+                                    CoreVariable("mgba_interframe_blending", "mix_smart"),
+                                ),
+                            exposedSettings =""",
+    )
+    edit(
+        game_system_kt,
+        """                                            ExposedSetting.Value(
+                                                "mix",
+                                                R.string.value_mgba_interframe_blending_mix,
+                                            ),""",
+        """                                            ExposedSetting.Value(
+                                                "mix_smart",
+                                                R.string.value_mgba_interframe_blending_mix,
+                                            ),""",
     )
 
     print(f"PrimaRetro V21 Vulkan PSP patch applied cleanly ({migrated} files migrated to omni-libretrodroid)")
