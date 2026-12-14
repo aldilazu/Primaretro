@@ -206,14 +206,9 @@ class PrimaVulkanRetroView(
         return if (raw > 65f) 60f else raw
     }
 
-    private fun buildShader(config: ShaderConfig): GLRetroShader {
-        return when (config) {
-            is ShaderConfig.Default -> GLRetroShader(LibretroDroid.SHADER_DEFAULT)
-            is ShaderConfig.CRT -> GLRetroShader(LibretroDroid.SHADER_CRT)
-            is ShaderConfig.LCD -> GLRetroShader(LibretroDroid.SHADER_LCD)
-            is ShaderConfig.Sharp -> GLRetroShader(LibretroDroid.SHADER_SHARP)
-            else -> GLRetroShader(LibretroDroid.SHADER_DEFAULT)
-        }
+    private fun buildShader(@Suppress("UNUSED_PARAMETER") config: ShaderConfig): GLRetroShader {
+        // Pure quad.frag avoids LCD/Sharp screenDensity<1.0 smoothstep distortion when downsampling 3x (1440x816 -> 1320x748)
+        return GLRetroShader(LibretroDroid.SHADER_DEFAULT)
     }
 
     override fun onCreate(owner: LifecycleOwner) {
