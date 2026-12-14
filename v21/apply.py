@@ -676,6 +676,78 @@ def main() -> None:
         "",
     )
 
+    # 15. V21.13: Real-time FPS counter badge (bottom-right, 15% black blocking, all emulators)
+    edit(
+        mobile_game,
+        "import androidx.compose.ui.unit.dp",
+        "import androidx.compose.foundation.background\n"
+        "import androidx.compose.foundation.shape.RoundedCornerShape\n"
+        "import androidx.compose.ui.graphics.Color\n"
+        "import androidx.compose.ui.text.font.FontFamily\n"
+        "import androidx.compose.ui.unit.dp\n"
+        "import androidx.compose.ui.unit.sp",
+    )
+    edit(
+        mobile_game,
+        """        if (isLoading) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator()
+            }
+        }""",
+        """        if (!isLoading) {
+            val fpsValue = remember { mutableStateOf(0) }
+            LaunchedEffect(viewModel) {
+                val gameView = viewModel.retroGameView.retroGameViewFlow()
+                var frames = 0
+                var windowStartNs = android.os.SystemClock.elapsedRealtimeNanos()
+                gameView.getGLRetroEvents().collect { event ->
+                    if (event is com.omnidroid.libretrodroid.GLRetroView.GLRetroEvents.FrameRendered) {
+                        frames++
+                        val nowNs = android.os.SystemClock.elapsedRealtimeNanos()
+                        val elapsedNs = nowNs - windowStartNs
+                        if (elapsedNs >= 500_000_000L) {
+                            val measured = kotlin.math.round(frames * 1_000_000_000.0 / elapsedNs).toInt()
+                            fpsValue.value = measured.coerceAtLeast(0)
+                            frames = 0
+                            windowStartNs = nowNs
+                        }
+                    }
+                }
+            }
+            Box(
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 10.dp, bottom = 8.dp)
+                        .background(
+                            color = Color.Black.copy(alpha = 0.15f),
+                            shape = RoundedCornerShape(6.dp),
+                        )
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+            ) {
+                Text(
+                    text = "${fpsValue.value} fps",
+                    color = Color.White.copy(alpha = 0.80f),
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 1,
+                )
+            }
+        }
+
+        if (isLoading) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator()
+            }
+        }""",
+    )
+
     print(f"PrimaRetro V21 Vulkan PSP patch applied cleanly ({migrated} files migrated to omni-libretrodroid)")
 
 
