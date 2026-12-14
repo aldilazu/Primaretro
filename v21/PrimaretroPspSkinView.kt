@@ -55,9 +55,9 @@ class PrimaretroPspSkinView(
 
         fun viewport(landscape: Boolean): RectF =
             if (landscape) {
-                RectF(0.225083056f, 0.137037037f, 0.789867110f, 0.845370370f)
+                RectF(0.226328904f, 0.144444444f, 0.774501661f, 0.837037037f)
             } else {
-                RectF(0.046296296f, 0.051495017f, 0.953703704f, 0.280315615f)
+                RectF(0.052777778f, 0.052740864f, 0.947222222f, 0.280315615f)
             }
 
         private val keyCodes = mapOf(
