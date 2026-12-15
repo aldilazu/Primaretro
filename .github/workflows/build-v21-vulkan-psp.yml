@@ -59,8 +59,8 @@ jobs:
           shared='retrograde-app-shared/src/main/java/com/swordfish/lemuroid/lib/'
           g=app+'/build.gradle.kts'
           edit(g,'applicationId = "com.swordfish.lemuroid"','applicationId = "com.aldilazu.primaretro.allinone"\n        ndk { abiFilters.add("arm64-v8a") }')
-          edit(g,'versionCode = 252','versionCode = 279')
-          edit(g,'versionName = "1.17.0"','versionName = "21.19-ps5-psp7-gba-all6-unstretched"')
+          edit(g,'versionCode = 252','versionCode = 280')
+          edit(g,'versionName = "1.17.0"','versionName = "21.20-ps5-psp7-gba6-snes6"')
           edit(g,'signingConfig = signingConfigs["release"]','signingConfig = signingConfigs["debug"]')
           edit(g,'resValue("string", "lemuroid_name", "Lemuroid")','resValue("string", "lemuroid_name", "Primaretro")')
           edit(g,'isMinifyEnabled = true','isMinifyEnabled = true\n            isShrinkResources = true')

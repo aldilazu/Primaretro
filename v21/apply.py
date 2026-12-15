@@ -154,7 +154,7 @@ def main() -> None:
     edit(
         vm_retro,
         "            immersiveMode = buildImmersiveModeConfiguration(enableImmersiveMode)",
-        "            immersiveMode = if (system.id == SystemID.PSP || system.id == SystemID.GBA) null else buildImmersiveModeConfiguration(enableImmersiveMode)\n"
+        "            immersiveMode = if (system.id == SystemID.PSP || system.id == SystemID.GBA || system.id == SystemID.SNES) null else buildImmersiveModeConfiguration(enableImmersiveMode)\n"
         "            nonBlockingVulkanPresent = system.id != SystemID.PSP\n"
         "            asyncVulkanPresentation = false\n"
         "            allowFrameCatchUp = system.id != SystemID.PSP",
@@ -481,6 +481,16 @@ def main() -> None:
     for _v in ("pianoblack", "classicgray", "mysticsilver", "ffpearl", "valkyria", "seventhdragon", "fftype0"):
         assert (assets_root / f"primaretro_skin/psp/{_v}/layout.json").is_file(), _v
         assert (assets_root / f"primaretro_skin/psp/{_v}/landscape/background.jpg").is_file(), _v
+
+    # 10b. SNES Interactive 6-Variant Handheld Skin (V21.20)
+    shutil.copy2(v21_dir / "PrimaretroSnesSkinView.kt", game_dir / "PrimaretroSnesSkinView.kt")
+    snes_zip = v21_dir / "snes_skin_assets.zip"
+    assert snes_zip.is_file(), f"Missing {snes_zip}"
+    with zipfile.ZipFile(snes_zip, "r") as zf:
+        zf.extractall(assets_root)
+    for _sv in ("sfc_classic", "snes_lavender", "smoke_black", "ff6_magitek", "dq_zenithia", "mana_tree"):
+        assert (assets_root / f"primaretro_skin/snes/{_sv}/landscape/background.png").is_file(), _sv
+        assert (assets_root / f"primaretro_skin/snes/{_sv}/portrait/background.png").is_file(), _sv
         assert (assets_root / f"primaretro_skin/psp/{_v}/portrait/background.jpg").is_file(), _v
         assert (assets_root / f"primaretro_skin/psp/{_v}/landscape/analog.png").is_file(), _v
 
@@ -501,6 +511,7 @@ def main() -> None:
                     when (currentControllerConfig?.touchControllerID) {
                         TouchControllerID.PSP -> PrimaretroPspSkinView.viewport(isLandscape)
                         TouchControllerID.GBA -> PrimaretroSkinView.viewport(isLandscape, maxWidth.value / maxHeight.value.coerceAtLeast(1f))
+                        TouchControllerID.SNES -> PrimaretroSnesSkinView.viewport(isLandscape)
                         else -> null
                     }
                 } else {
@@ -613,8 +624,73 @@ def main() -> None:
                     if (menuOpening.value) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Card {
-                                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Row(
+                                    Modifier.padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    CircularProgressIndicator(Modifier.size(28.dp))
+                                    Text("Opening menu")
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (currentControllerConfig?.touchControllerID == TouchControllerID.SNES && touchControlsVisibleState.value) {
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    val menuOpening = viewModel.isMenuPressed().collectAsState(false)
+                    val rect = PrimaretroSnesSkinView.viewport(isLandscape)
+                    Box(
+                        Modifier
+                            .offset(x = maxWidth * rect.left, y = maxHeight * rect.top)
+                            .size(width = maxWidth * rect.width(), height = maxHeight * rect.height())
+                            .onGloballyPositioned { viewportPosition.value = it.boundsInRoot() },
+                    )
+                    AndroidView(
+                        modifier = Modifier.fillMaxSize(),
+                        factory = { context ->
+                            PrimaretroSnesSkinView(
+                                context,
+                                object : PrimaretroSnesSkinView.Sink {
+                                    override fun button(code: Int, down: Boolean) {
+                                        viewModel.retroGameView.retroGameView?.sendKeyEvent(
+                                            if (down) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP,
+                                            code,
+                                        )
+                                    }
+
+                                    override fun dpad(x: Float, y: Float) {
+                                        viewModel.retroGameView.retroGameView?.sendMotionEvent(
+                                            GLRetroView.MOTION_SOURCE_DPAD,
+                                            x,
+                                            y,
+                                        )
+                                    }
+
+                                    override fun menu(down: Boolean) {
+                                        viewModel.handleVirtualInputEvent(
+                                            listOf(InputEvent.Button(id = KeyEvent.KEYCODE_BUTTON_MODE, pressed = down)),
+                                        )
+                                    }
+
+                                    override fun fastForward() {
+                                        viewModel.toggleFastForward()
+                                    }
+                                },
+                            )
+                        },
+                        update = {
+                            it.setTouchHaptics(hapticFeedbackMode.value)
+                        },
+                    )
+                    if (menuOpening.value) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Card {
+                                Row(
+                                    Modifier.padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
                                     CircularProgressIndicator(Modifier.size(28.dp))
                                     Text("Opening menu")
                                 }
