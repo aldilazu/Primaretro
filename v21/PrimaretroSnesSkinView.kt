@@ -15,9 +15,10 @@ import com.swordfish.lemuroid.app.shared.settings.HapticFeedbackMode
 import kotlin.math.*
 
 /**
- * Interactive 6-variant SNES handheld skin with PSP/GBA-identical 3D physical press physics:
- * - Self-extracted button sprites from the active skin background (recessed dark socket + 0.91x/0.93x depressed scale + brightness dip)
- * - Directional D-pad quadrant tilt & depression (up/right/down/left/diagonals)
+ * Interactive 6-variant SNES handheld skin with true 3D physical button sockets:
+ * - Extracts crisp per-button sprites and carves dark physical sockets into the chassis bitmap,
+ *   so pressed buttons physically shrink & sink into their dark socket with zero double-edge ghosting
+ * - Per-quadrant D-Pad tilt & depression (idle quadrants stay raised; pressed quadrants sink inward)
  * - Dual-phase press/release haptics + long-press Fast-Forward skin picker
  */
 class PrimaretroSnesSkinView(
@@ -70,31 +71,31 @@ class PrimaretroSnesSkinView(
         private fun controls(landscape: Boolean): List<Control> =
             if (landscape) {
                 listOf(
-                    Control("l", 302f / 2408f, 118f / 1080f, 470f / 2408f, 134f / 1080f, KeyEvent.KEYCODE_BUTTON_L1),
-                    Control("r", 2106f / 2408f, 118f / 1080f, 470f / 2408f, 134f / 1080f, KeyEvent.KEYCODE_BUTTON_R1),
-                    Control("dpad", 302f / 2408f, 520f / 1080f, 520f / 2408f, 520f / 1080f),
-                    Control("x", 2106f / 2408f, 358f / 1080f, 184f / 2408f, 184f / 1080f, KeyEvent.KEYCODE_BUTTON_X),
-                    Control("b", 2106f / 2408f, 682f / 1080f, 184f / 2408f, 184f / 1080f, KeyEvent.KEYCODE_BUTTON_B),
-                    Control("y", 1944f / 2408f, 520f / 1080f, 184f / 2408f, 184f / 1080f, KeyEvent.KEYCODE_BUTTON_Y),
-                    Control("a", 2268f / 2408f, 520f / 1080f, 184f / 2408f, 184f / 1080f, KeyEvent.KEYCODE_BUTTON_A),
-                    Control("select", 185f / 2408f, 956f / 1080f, 196f / 2408f, 76f / 1080f, KeyEvent.KEYCODE_BUTTON_SELECT),
-                    Control("menu", 415f / 2408f, 956f / 1080f, 174f / 2408f, 76f / 1080f),
-                    Control("fast", 1993f / 2408f, 956f / 1080f, 174f / 2408f, 76f / 1080f),
-                    Control("start", 2223f / 2408f, 956f / 1080f, 196f / 2408f, 76f / 1080f, KeyEvent.KEYCODE_BUTTON_START),
+                    Control("l", 302f / 2408f, 118f / 1080f, 454f / 2408f, 118f / 1080f, KeyEvent.KEYCODE_BUTTON_L1),
+                    Control("r", 2106f / 2408f, 118f / 1080f, 454f / 2408f, 118f / 1080f, KeyEvent.KEYCODE_BUTTON_R1),
+                    Control("dpad", 302f / 2408f, 520f / 1080f, 460f / 2408f, 460f / 1080f),
+                    Control("x", 2106f / 2408f, 358f / 1080f, 178f / 2408f, 178f / 1080f, KeyEvent.KEYCODE_BUTTON_X),
+                    Control("b", 2106f / 2408f, 682f / 1080f, 178f / 2408f, 178f / 1080f, KeyEvent.KEYCODE_BUTTON_B),
+                    Control("y", 1944f / 2408f, 520f / 1080f, 178f / 2408f, 178f / 1080f, KeyEvent.KEYCODE_BUTTON_Y),
+                    Control("a", 2268f / 2408f, 520f / 1080f, 178f / 2408f, 178f / 1080f, KeyEvent.KEYCODE_BUTTON_A),
+                    Control("select", 185f / 2408f, 956f / 1080f, 176f / 2408f, 60f / 1080f, KeyEvent.KEYCODE_BUTTON_SELECT),
+                    Control("menu", 415f / 2408f, 956f / 1080f, 154f / 2408f, 60f / 1080f),
+                    Control("fast", 1993f / 2408f, 956f / 1080f, 154f / 2408f, 60f / 1080f),
+                    Control("start", 2223f / 2408f, 956f / 1080f, 176f / 2408f, 60f / 1080f, KeyEvent.KEYCODE_BUTTON_START),
                 )
             } else {
                 listOf(
-                    Control("l", 168f / 1080f, 1055f / 2408f, 270f / 1080f, 100f / 2408f, KeyEvent.KEYCODE_BUTTON_L1),
-                    Control("menu", 435f / 1080f, 1055f / 2408f, 168f / 1080f, 80f / 2408f),
-                    Control("fast", 645f / 1080f, 1055f / 2408f, 168f / 1080f, 80f / 2408f),
-                    Control("r", 912f / 1080f, 1055f / 2408f, 270f / 1080f, 100f / 2408f, KeyEvent.KEYCODE_BUTTON_R1),
-                    Control("dpad", 268f / 1080f, 1480f / 2408f, 480f / 1080f, 480f / 2408f),
-                    Control("x", 812f / 1080f, 1332f / 2408f, 168f / 1080f, 168f / 2408f, KeyEvent.KEYCODE_BUTTON_X),
-                    Control("b", 812f / 1080f, 1628f / 2408f, 168f / 1080f, 168f / 2408f, KeyEvent.KEYCODE_BUTTON_B),
-                    Control("y", 664f / 1080f, 1480f / 2408f, 168f / 1080f, 168f / 2408f, KeyEvent.KEYCODE_BUTTON_Y),
-                    Control("a", 960f / 1080f, 1480f / 2408f, 168f / 1080f, 168f / 2408f, KeyEvent.KEYCODE_BUTTON_A),
-                    Control("select", 415f / 1080f, 1895f / 2408f, 206f / 1080f, 84f / 2408f, KeyEvent.KEYCODE_BUTTON_SELECT),
-                    Control("start", 665f / 1080f, 1895f / 2408f, 206f / 1080f, 84f / 2408f, KeyEvent.KEYCODE_BUTTON_START),
+                    Control("l", 168f / 1080f, 1055f / 2408f, 254f / 1080f, 86f / 2408f, KeyEvent.KEYCODE_BUTTON_L1),
+                    Control("menu", 435f / 1080f, 1055f / 2408f, 150f / 1080f, 62f / 2408f),
+                    Control("fast", 645f / 1080f, 1055f / 2408f, 150f / 1080f, 62f / 2408f),
+                    Control("r", 912f / 1080f, 1055f / 2408f, 254f / 1080f, 86f / 2408f, KeyEvent.KEYCODE_BUTTON_R1),
+                    Control("dpad", 268f / 1080f, 1480f / 2408f, 430f / 1080f, 430f / 2408f),
+                    Control("x", 812f / 1080f, 1332f / 2408f, 162f / 1080f, 162f / 2408f, KeyEvent.KEYCODE_BUTTON_X),
+                    Control("b", 812f / 1080f, 1628f / 2408f, 162f / 1080f, 162f / 2408f, KeyEvent.KEYCODE_BUTTON_B),
+                    Control("y", 664f / 1080f, 1480f / 2408f, 162f / 1080f, 162f / 2408f, KeyEvent.KEYCODE_BUTTON_Y),
+                    Control("a", 960f / 1080f, 1480f / 2408f, 162f / 1080f, 162f / 2408f, KeyEvent.KEYCODE_BUTTON_A),
+                    Control("select", 415f / 1080f, 1895f / 2408f, 188f / 1080f, 66f / 2408f, KeyEvent.KEYCODE_BUTTON_SELECT),
+                    Control("start", 665f / 1080f, 1895f / 2408f, 188f / 1080f, 66f / 2408f, KeyEvent.KEYCODE_BUTTON_START),
                 )
             }
     }
@@ -103,16 +104,16 @@ class PrimaretroSnesSkinView(
     private var variant = prefs.getString("variant", "sfc_classic")?.takeIf { it in variants } ?: "sfc_classic"
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val recessPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-        colorFilter = PorterDuffColorFilter(Color.argb(215, 0, 0, 0), PorterDuff.Mode.SRC_IN)
-        alpha = 215
+    private val socketPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(16, 18, 22)
+        style = Paint.Style.FILL
     }
     private val depressedPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
         colorFilter = ColorMatrixColorFilter(
             floatArrayOf(
-                0.76f, 0f, 0f, 0f, -8f,
-                0f, 0.76f, 0f, 0f, -8f,
-                0f, 0f, 0.76f, 0f, -8f,
+                0.72f, 0f, 0f, 0f, -10f,
+                0f, 0.72f, 0f, 0f, -10f,
+                0f, 0f, 0.72f, 0f, -10f,
                 0f, 0f, 0f, 1f, 0f,
             )
         )
@@ -191,7 +192,7 @@ class PrimaretroSnesSkinView(
         reload()
     }
 
-    private fun extractControlSprite(bg: Bitmap, c: Control): Bitmap {
+    private fun extractControlSpriteAndCarveSocket(bgCanvas: Canvas, bg: Bitmap, c: Control): Bitmap {
         val bw = bg.width
         val bh = bg.height
         val left = ((c.x - c.w / 2f) * bw).roundToInt().coerceIn(0, bw - 2)
@@ -202,22 +203,32 @@ class PrimaretroSnesSkinView(
         val ch = bottom - top
 
         val out = Bitmap.createBitmap(cw, ch, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(out)
+        val spriteCanvas = Canvas(out)
         val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         val shapeRect = RectF(0f, 0f, cw.toFloat(), ch.toFloat())
-        when {
-            c.name in faceNames || c.name == "dpad" -> {
-                canvas.drawOval(shapeRect, maskPaint)
-            }
-            else -> {
-                val rad = min(cw, ch) * 0.48f
-                canvas.drawRoundRect(shapeRect, rad, rad, maskPaint)
-            }
+        val rad = min(cw, ch) * 0.48f
+        if (c.name in faceNames || c.name == "dpad") {
+            spriteCanvas.drawOval(shapeRect, maskPaint)
+        } else {
+            spriteCanvas.drawRoundRect(shapeRect, rad, rad, maskPaint)
         }
         val srcPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
             xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
         }
-        canvas.drawBitmap(bg, Rect(left, top, right, bottom), shapeRect, srcPaint)
+        spriteCanvas.drawBitmap(bg, Rect(left, top, right, bottom), shapeRect, srcPaint)
+
+        val socketRect = RectF(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat())
+        if (c.name == "dpad") {
+            socketRect.inset(cw * 0.08f, ch * 0.08f)
+            bgCanvas.drawOval(socketRect, socketPaint)
+        } else if (c.name in faceNames) {
+            socketRect.inset(cw * 0.03f, ch * 0.03f)
+            bgCanvas.drawOval(socketRect, socketPaint)
+        } else {
+            socketRect.inset(cw * 0.02f, ch * 0.03f)
+            bgCanvas.drawRoundRect(socketRect, rad, rad, socketPaint)
+        }
+
         return out
     }
 
@@ -232,15 +243,17 @@ class PrimaretroSnesSkinView(
 
         val ori = if (landscape) "landscape" else "portrait"
         val assetPath = "primaretro_skin/snes/$variant/$ori/background.png"
-        val bg = runCatching {
+        val rawBg = runCatching {
             context.assets.open(assetPath).use { BitmapFactory.decodeStream(it) }
-        }.getOrNull()
-        background = bg
-        if (bg != null) {
-            for (c in activeControls) {
-                sprites[c.name] = extractControlSprite(bg, c)
-            }
+        }.getOrNull() ?: return
+
+        val mutableBg = rawBg.copy(Bitmap.Config.ARGB_8888, true)
+        val bgCanvas = Canvas(mutableBg)
+        for (c in activeControls) {
+            sprites[c.name] = extractControlSpriteAndCarveSocket(bgCanvas, rawBg, c)
         }
+        rawBg.recycle()
+        background = mutableBg
         invalidate()
     }
 
@@ -265,7 +278,6 @@ class PrimaretroSnesSkinView(
             canvas.restoreToCount(saved)
         }
 
-        // Render physical 3D press physics identical to PrimaretroPspSkinView / GBA
         for (c in activeControls) {
             val bmp = sprites[c.name] ?: continue
             val dst = RectF(
@@ -276,36 +288,37 @@ class PrimaretroSnesSkinView(
             )
             when (c.name) {
                 "dpad" -> {
-                    if (dpadY < 0) drawDpadSegment(canvas, bmp, dst, -135f, 0, -1)
-                    if (dpadX > 0) drawDpadSegment(canvas, bmp, dst, -45f, 1, 0)
-                    if (dpadY > 0) drawDpadSegment(canvas, bmp, dst, 45f, 0, 1)
-                    if (dpadX < 0) drawDpadSegment(canvas, bmp, dst, 135f, -1, 0)
+                    drawDpadQuadrant(canvas, bmp, dst, -135f, 0, -1, dpadY < 0)
+                    drawDpadQuadrant(canvas, bmp, dst, -45f, 1, 0, dpadX > 0)
+                    drawDpadQuadrant(canvas, bmp, dst, 45f, 0, 1, dpadY > 0)
+                    drawDpadQuadrant(canvas, bmp, dst, 135f, -1, 0, dpadX < 0)
                 }
                 else -> {
                     if (c.name in active) {
-                        // Dark recessed socket shadow + smaller depressed cap shifted slightly down
-                        canvas.drawBitmap(bmp, null, dst, recessPaint)
                         val inner = RectF(dst)
-                        inner.inset(dst.width() * 0.048f, dst.height() * 0.048f)
-                        inner.offset(0f, dst.height() * 0.024f)
+                        inner.inset(dst.width() * 0.068f, dst.height() * 0.068f)
+                        inner.offset(0f, dst.height() * 0.030f)
                         canvas.drawBitmap(bmp, null, inner, depressedPaint)
+                    } else {
+                        canvas.drawBitmap(bmp, null, dst, paint)
                     }
                 }
             }
         }
     }
 
-    private fun drawDpadSegment(
+    private fun drawDpadQuadrant(
         canvas: Canvas,
         bmp: Bitmap,
         dst: RectF,
         startAngle: Float,
         dirX: Int,
         dirY: Int,
+        pressed: Boolean,
     ) {
         val cx = dst.centerX()
         val cy = dst.centerY()
-        val r = min(dst.width(), dst.height()) * 0.44f
+        val r = min(dst.width(), dst.height()) * 0.52f
         dpadOval.set(cx - r, cy - r, cx + r, cy + r)
         dpadClipPath.reset()
         dpadClipPath.moveTo(cx, cy)
@@ -314,18 +327,21 @@ class PrimaretroSnesSkinView(
 
         val saved = canvas.save()
         canvas.clipPath(dpadClipPath)
-        canvas.drawBitmap(bmp, null, dst, recessPaint)
-        val capCx = cx + dirX * dst.width() * 0.27f
-        val capCy = cy + dirY * dst.height() * 0.27f
-        canvas.translate(0f, dst.height() * 0.016f)
-        canvas.scale(0.91f, 0.91f, capCx, capCy)
-        canvas.drawBitmap(bmp, null, dst, depressedPaint)
+        if (pressed) {
+            val capCx = cx + dirX * dst.width() * 0.27f
+            val capCy = cy + dirY * dst.height() * 0.27f
+            canvas.translate(0f, dst.height() * 0.022f)
+            canvas.scale(0.89f, 0.89f, capCx, capCy)
+            canvas.drawBitmap(bmp, null, dst, depressedPaint)
+        } else {
+            canvas.drawBitmap(bmp, null, dst, paint)
+        }
         canvas.restoreToCount(saved)
     }
 
     private fun hit(x: Float, y: Float): Control? =
         activeControls
-            .filter { abs(x - it.x) <= it.w * 0.64f && abs(y - it.y) <= it.h * 0.64f }
+            .filter { abs(x - it.x) <= it.w * 0.68f && abs(y - it.y) <= it.h * 0.68f }
             .minByOrNull { ((x - it.x) / it.w).pow(2) + ((y - it.y) / it.h).pow(2) }
 
     private fun makeFinger(c: Control, x: Float, y: Float): Finger = Finger(c, x, y)
