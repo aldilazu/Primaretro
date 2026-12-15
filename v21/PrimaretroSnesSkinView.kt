@@ -15,10 +15,10 @@ import com.swordfish.lemuroid.app.shared.settings.HapticFeedbackMode
 import kotlin.math.*
 
 /**
- * Interactive 6-variant SNES handheld skin (Super Famicom Classic, SNES US Lavender,
- * Smoke Black Translucent, FF VI Magitek, Dragon Quest Zenithia, Mana & Terranigma)
- * tailored for 20:9 displays with 4:3 bounded game viewport, responsive press feedback,
- * mode-aware haptics, and long-press Fast-Forward skin picker.
+ * Interactive 6-variant SNES handheld skin with PSP/GBA-identical 3D physical press physics:
+ * - Self-extracted button sprites from the active skin background (recessed dark socket + 0.91x/0.93x depressed scale + brightness dip)
+ * - Directional D-pad quadrant tilt & depression (up/right/down/left/diagonals)
+ * - Dual-phase press/release haptics + long-press Fast-Forward skin picker
  */
 class PrimaretroSnesSkinView(
     context: Context,
@@ -72,29 +72,29 @@ class PrimaretroSnesSkinView(
                 listOf(
                     Control("l", 302f / 2408f, 118f / 1080f, 470f / 2408f, 134f / 1080f, KeyEvent.KEYCODE_BUTTON_L1),
                     Control("r", 2106f / 2408f, 118f / 1080f, 470f / 2408f, 134f / 1080f, KeyEvent.KEYCODE_BUTTON_R1),
-                    Control("dpad", 302f / 2408f, 520f / 1080f, 556f / 2408f, 556f / 1080f),
-                    Control("x", 2106f / 2408f, 358f / 1080f, 196f / 2408f, 196f / 1080f, KeyEvent.KEYCODE_BUTTON_X),
-                    Control("b", 2106f / 2408f, 682f / 1080f, 196f / 2408f, 196f / 1080f, KeyEvent.KEYCODE_BUTTON_B),
-                    Control("y", 1944f / 2408f, 520f / 1080f, 196f / 2408f, 196f / 1080f, KeyEvent.KEYCODE_BUTTON_Y),
-                    Control("a", 2268f / 2408f, 520f / 1080f, 196f / 2408f, 196f / 1080f, KeyEvent.KEYCODE_BUTTON_A),
-                    Control("select", 185f / 2408f, 956f / 1080f, 196f / 2408f, 84f / 1080f, KeyEvent.KEYCODE_BUTTON_SELECT),
-                    Control("menu", 415f / 2408f, 956f / 1080f, 174f / 2408f, 84f / 1080f),
-                    Control("fast", 1993f / 2408f, 956f / 1080f, 174f / 2408f, 84f / 1080f),
-                    Control("start", 2223f / 2408f, 956f / 1080f, 196f / 2408f, 84f / 1080f, KeyEvent.KEYCODE_BUTTON_START),
+                    Control("dpad", 302f / 2408f, 520f / 1080f, 520f / 2408f, 520f / 1080f),
+                    Control("x", 2106f / 2408f, 358f / 1080f, 184f / 2408f, 184f / 1080f, KeyEvent.KEYCODE_BUTTON_X),
+                    Control("b", 2106f / 2408f, 682f / 1080f, 184f / 2408f, 184f / 1080f, KeyEvent.KEYCODE_BUTTON_B),
+                    Control("y", 1944f / 2408f, 520f / 1080f, 184f / 2408f, 184f / 1080f, KeyEvent.KEYCODE_BUTTON_Y),
+                    Control("a", 2268f / 2408f, 520f / 1080f, 184f / 2408f, 184f / 1080f, KeyEvent.KEYCODE_BUTTON_A),
+                    Control("select", 185f / 2408f, 956f / 1080f, 196f / 2408f, 76f / 1080f, KeyEvent.KEYCODE_BUTTON_SELECT),
+                    Control("menu", 415f / 2408f, 956f / 1080f, 174f / 2408f, 76f / 1080f),
+                    Control("fast", 1993f / 2408f, 956f / 1080f, 174f / 2408f, 76f / 1080f),
+                    Control("start", 2223f / 2408f, 956f / 1080f, 196f / 2408f, 76f / 1080f, KeyEvent.KEYCODE_BUTTON_START),
                 )
             } else {
                 listOf(
-                    Control("l", 168f / 1080f, 1055f / 2408f, 270f / 1080f, 108f / 2408f, KeyEvent.KEYCODE_BUTTON_L1),
-                    Control("menu", 435f / 1080f, 1055f / 2408f, 168f / 1080f, 92f / 2408f),
-                    Control("fast", 645f / 1080f, 1055f / 2408f, 168f / 1080f, 92f / 2408f),
-                    Control("r", 912f / 1080f, 1055f / 2408f, 270f / 1080f, 108f / 2408f, KeyEvent.KEYCODE_BUTTON_R1),
-                    Control("dpad", 268f / 1080f, 1480f / 2408f, 512f / 1080f, 512f / 2408f),
-                    Control("x", 812f / 1080f, 1332f / 2408f, 178f / 1080f, 178f / 2408f, KeyEvent.KEYCODE_BUTTON_X),
-                    Control("b", 812f / 1080f, 1628f / 2408f, 178f / 1080f, 178f / 2408f, KeyEvent.KEYCODE_BUTTON_B),
-                    Control("y", 664f / 1080f, 1480f / 2408f, 178f / 1080f, 178f / 2408f, KeyEvent.KEYCODE_BUTTON_Y),
-                    Control("a", 960f / 1080f, 1480f / 2408f, 178f / 1080f, 178f / 2408f, KeyEvent.KEYCODE_BUTTON_A),
-                    Control("select", 415f / 1080f, 1895f / 2408f, 206f / 1080f, 92f / 2408f, KeyEvent.KEYCODE_BUTTON_SELECT),
-                    Control("start", 665f / 1080f, 1895f / 2408f, 206f / 1080f, 92f / 2408f, KeyEvent.KEYCODE_BUTTON_START),
+                    Control("l", 168f / 1080f, 1055f / 2408f, 270f / 1080f, 100f / 2408f, KeyEvent.KEYCODE_BUTTON_L1),
+                    Control("menu", 435f / 1080f, 1055f / 2408f, 168f / 1080f, 80f / 2408f),
+                    Control("fast", 645f / 1080f, 1055f / 2408f, 168f / 1080f, 80f / 2408f),
+                    Control("r", 912f / 1080f, 1055f / 2408f, 270f / 1080f, 100f / 2408f, KeyEvent.KEYCODE_BUTTON_R1),
+                    Control("dpad", 268f / 1080f, 1480f / 2408f, 480f / 1080f, 480f / 2408f),
+                    Control("x", 812f / 1080f, 1332f / 2408f, 168f / 1080f, 168f / 2408f, KeyEvent.KEYCODE_BUTTON_X),
+                    Control("b", 812f / 1080f, 1628f / 2408f, 168f / 1080f, 168f / 2408f, KeyEvent.KEYCODE_BUTTON_B),
+                    Control("y", 664f / 1080f, 1480f / 2408f, 168f / 1080f, 168f / 2408f, KeyEvent.KEYCODE_BUTTON_Y),
+                    Control("a", 960f / 1080f, 1480f / 2408f, 168f / 1080f, 168f / 2408f, KeyEvent.KEYCODE_BUTTON_A),
+                    Control("select", 415f / 1080f, 1895f / 2408f, 206f / 1080f, 84f / 2408f, KeyEvent.KEYCODE_BUTTON_SELECT),
+                    Control("start", 665f / 1080f, 1895f / 2408f, 206f / 1080f, 84f / 2408f, KeyEvent.KEYCODE_BUTTON_START),
                 )
             }
     }
@@ -103,20 +103,26 @@ class PrimaretroSnesSkinView(
     private var variant = prefs.getString("variant", "sfc_classic")?.takeIf { it in variants } ?: "sfc_classic"
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val pressFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(90, 0, 0, 0)
-        style = Paint.Style.FILL
+    private val recessPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+        colorFilter = PorterDuffColorFilter(Color.argb(215, 0, 0, 0), PorterDuff.Mode.SRC_IN)
+        alpha = 215
     }
-    private val pressRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(140, 255, 255, 255)
-        style = Paint.Style.STROKE
-        strokeWidth = 4f
+    private val depressedPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+        colorFilter = ColorMatrixColorFilter(
+            floatArrayOf(
+                0.76f, 0f, 0f, 0f, -8f,
+                0f, 0.76f, 0f, 0f, -8f,
+                0f, 0f, 0.76f, 0f, -8f,
+                0f, 0f, 0f, 1f, 0f,
+            )
+        )
     }
 
     private var landscape = true
     private var loadedVariant = ""
     private var loadedLandscape: Boolean? = null
     private var background: Bitmap? = null
+    private val sprites = HashMap<String, Bitmap>()
     private var activeControls: List<Control> = controls(true)
 
     private var hapticMode = HapticFeedbackMode.NONE
@@ -125,140 +131,209 @@ class PrimaretroSnesSkinView(
     private data class Finger(val control: Control, val nx: Float, val ny: Float)
     private val fingers = LinkedHashMap<Int, Finger>()
     private var active = emptySet<String>()
-    private var dpadX = 0f
-    private var dpadY = 0f
-    private var fastDown = false
+    private var dpadX = 0
+    private var dpadY = 0
     private var fastLong = false
 
+    private val dpadClipPath = Path()
+    private val dpadOval = RectF()
+    private val dstRect = RectF()
+    private val openingRect = RectF()
+
     private val openPicker = Runnable {
-        if (fastDown) {
+        if ("fast" in active) {
             fastLong = true
-            buzz(true)
+            releaseAll()
             pickSkin()
         }
     }
 
     init {
         isClickable = true
-        isFocusable = true
+        isFocusable = false
+        setLayerType(LAYER_TYPE_HARDWARE, null)
     }
 
     fun setTouchHaptics(mode: HapticFeedbackMode) {
         hapticMode = mode
     }
 
-    private fun buzz(strong: Boolean = false) {
+    private fun buzz(down: Boolean) {
         if (hapticMode == HapticFeedbackMode.NONE) return
         val now = SystemClock.uptimeMillis()
-        if (!strong && now - lastHapticMs < 18L) return
+        if (now - lastHapticMs < 14L) return
         lastHapticMs = now
         if (hapticMode == HapticFeedbackMode.PRESS) {
             performHapticFeedback(
-                if (strong) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.VIRTUAL_KEY,
+                if (down || Build.VERSION.SDK_INT < 27) HapticFeedbackConstants.KEYBOARD_TAP else HapticFeedbackConstants.KEYBOARD_RELEASE,
                 HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING,
             )
             return
         }
         val v = context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
         if (!v.hasVibrator()) return
+        val ms = if (down) 16L else 8L
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            v.vibrate(VibrationEffect.createOneShot(if (strong) 22L else 10L, if (strong) 180 else 95))
+            val amp = if (v.hasAmplitudeControl()) (if (down) 190 else 105) else VibrationEffect.DEFAULT_AMPLITUDE
+            v.vibrate(VibrationEffect.createOneShot(ms, amp))
         } else {
             @Suppress("DEPRECATION")
-            v.vibrate(if (strong) 22L else 10L)
+            v.vibrate(ms)
         }
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         if (w <= 0 || h <= 0) return
+        releaseAll()
         landscape = w >= h
         activeControls = controls(landscape)
         reload()
+    }
+
+    private fun extractControlSprite(bg: Bitmap, c: Control): Bitmap {
+        val bw = bg.width
+        val bh = bg.height
+        val left = ((c.x - c.w / 2f) * bw).roundToInt().coerceIn(0, bw - 2)
+        val top = ((c.y - c.h / 2f) * bh).roundToInt().coerceIn(0, bh - 2)
+        val right = ((c.x + c.w / 2f) * bw).roundToInt().coerceIn(left + 2, bw)
+        val bottom = ((c.y + c.h / 2f) * bh).roundToInt().coerceIn(top + 2, bh)
+        val cw = right - left
+        val ch = bottom - top
+
+        val out = Bitmap.createBitmap(cw, ch, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val shapeRect = RectF(0f, 0f, cw.toFloat(), ch.toFloat())
+        when {
+            c.name in faceNames || c.name == "dpad" -> {
+                canvas.drawOval(shapeRect, maskPaint)
+            }
+            else -> {
+                val rad = min(cw, ch) * 0.48f
+                canvas.drawRoundRect(shapeRect, rad, rad, maskPaint)
+            }
+        }
+        val srcPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+        }
+        canvas.drawBitmap(bg, Rect(left, top, right, bottom), shapeRect, srcPaint)
+        return out
     }
 
     private fun reload() {
         if (loadedVariant == variant && loadedLandscape == landscape && background != null) return
         loadedVariant = variant
         loadedLandscape = landscape
+        sprites.values.forEach { it.recycle() }
+        sprites.clear()
         background?.recycle()
         background = null
+
         val ori = if (landscape) "landscape" else "portrait"
         val assetPath = "primaretro_skin/snes/$variant/$ori/background.png"
-        background = runCatching {
+        val bg = runCatching {
             context.assets.open(assetPath).use { BitmapFactory.decodeStream(it) }
         }.getOrNull()
+        background = bg
+        if (bg != null) {
+            for (c in activeControls) {
+                sprites[c.name] = extractControlSprite(bg, c)
+            }
+        }
         invalidate()
     }
-
-    private val dstRect = RectF()
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
-        background?.let { bmp ->
-            dstRect.set(0f, 0f, w, h)
-            canvas.drawBitmap(bmp, null, dstRect, paint)
-        }
 
-        // Tactile visual press feedback overlays
-        for (c in activeControls) {
-            if (c.name == "dpad") {
-                if (dpadX != 0f || dpadY != 0f) {
-                    val cx = c.x * w + dpadX * (c.w * w * 0.28f)
-                    val cy = c.y * h + dpadY * (c.h * h * 0.28f)
-                    val r = min(c.w * w, c.h * h) * 0.17f
-                    canvas.drawCircle(cx, cy, r, pressFillPaint)
-                    canvas.drawCircle(cx, cy, r, pressRingPaint)
-                }
-            } else if (c.name in active) {
-                val cx = c.x * w
-                val cy = c.y * h
-                if (c.name in faceNames) {
-                    val r = min(c.w * w, c.h * h) * 0.44f
-                    canvas.drawCircle(cx, cy, r, pressFillPaint)
-                    canvas.drawCircle(cx, cy, r, pressRingPaint)
-                } else {
-                    val hw = c.w * w * 0.46f
-                    val hh = c.h * h * 0.42f
-                    dstRect.set(cx - hw, cy - hh, cx + hw, cy + hh)
-                    canvas.drawRoundRect(dstRect, hh, hh, pressFillPaint)
-                    canvas.drawRoundRect(dstRect, hh, hh, pressRingPaint)
-                }
-            }
-        }
-    }
-
-    private fun hit(nx: Float, ny: Float): Control? {
-        var best: Control? = null
-        var bestDist = Float.MAX_VALUE
-        for (c in activeControls) {
-            val dx = (nx - c.x) / (c.w * 0.56f)
-            val dy = (ny - c.y) / (c.h * 0.56f)
-            val d2 = dx * dx + dy * dy
-            if (c.name in faceNames || c.name == "dpad") {
-                if (d2 <= 1.15f && d2 < bestDist) {
-                    best = c
-                    bestDist = d2
-                }
+        background?.let { bg ->
+            val v = viewport(landscape)
+            openingRect.set(v.left * w, v.top * h, v.right * w, v.bottom * h)
+            val saved = canvas.save()
+            if (Build.VERSION.SDK_INT >= 26) {
+                canvas.clipOutRect(openingRect)
             } else {
-                if (abs(dx) <= 1.08f && abs(dy) <= 1.15f && d2 < bestDist) {
-                    best = c
-                    bestDist = d2
+                @Suppress("DEPRECATION")
+                canvas.clipRect(openingRect, Region.Op.DIFFERENCE)
+            }
+            dstRect.set(0f, 0f, w, h)
+            canvas.drawBitmap(bg, null, dstRect, paint)
+            canvas.restoreToCount(saved)
+        }
+
+        // Render physical 3D press physics identical to PrimaretroPspSkinView / GBA
+        for (c in activeControls) {
+            val bmp = sprites[c.name] ?: continue
+            val dst = RectF(
+                (c.x - c.w / 2f) * w,
+                (c.y - c.h / 2f) * h,
+                (c.x + c.w / 2f) * w,
+                (c.y + c.h / 2f) * h,
+            )
+            when (c.name) {
+                "dpad" -> {
+                    if (dpadY < 0) drawDpadSegment(canvas, bmp, dst, -135f, 0, -1)
+                    if (dpadX > 0) drawDpadSegment(canvas, bmp, dst, -45f, 1, 0)
+                    if (dpadY > 0) drawDpadSegment(canvas, bmp, dst, 45f, 0, 1)
+                    if (dpadX < 0) drawDpadSegment(canvas, bmp, dst, 135f, -1, 0)
+                }
+                else -> {
+                    if (c.name in active) {
+                        // Dark recessed socket shadow + smaller depressed cap shifted slightly down
+                        canvas.drawBitmap(bmp, null, dst, recessPaint)
+                        val inner = RectF(dst)
+                        inner.inset(dst.width() * 0.048f, dst.height() * 0.048f)
+                        inner.offset(0f, dst.height() * 0.024f)
+                        canvas.drawBitmap(bmp, null, inner, depressedPaint)
+                    }
                 }
             }
         }
-        return best
     }
 
-    private fun makeFinger(c: Control, nx: Float, ny: Float) = Finger(c, nx, ny)
+    private fun drawDpadSegment(
+        canvas: Canvas,
+        bmp: Bitmap,
+        dst: RectF,
+        startAngle: Float,
+        dirX: Int,
+        dirY: Int,
+    ) {
+        val cx = dst.centerX()
+        val cy = dst.centerY()
+        val r = min(dst.width(), dst.height()) * 0.44f
+        dpadOval.set(cx - r, cy - r, cx + r, cy + r)
+        dpadClipPath.reset()
+        dpadClipPath.moveTo(cx, cy)
+        dpadClipPath.arcTo(dpadOval, startAngle, 90f, false)
+        dpadClipPath.close()
+
+        val saved = canvas.save()
+        canvas.clipPath(dpadClipPath)
+        canvas.drawBitmap(bmp, null, dst, recessPaint)
+        val capCx = cx + dirX * dst.width() * 0.27f
+        val capCy = cy + dirY * dst.height() * 0.27f
+        canvas.translate(0f, dst.height() * 0.016f)
+        canvas.scale(0.91f, 0.91f, capCx, capCy)
+        canvas.drawBitmap(bmp, null, dst, depressedPaint)
+        canvas.restoreToCount(saved)
+    }
+
+    private fun hit(x: Float, y: Float): Control? =
+        activeControls
+            .filter { abs(x - it.x) <= it.w * 0.64f && abs(y - it.y) <= it.h * 0.64f }
+            .minByOrNull { ((x - it.x) / it.w).pow(2) + ((y - it.y) / it.h).pow(2) }
+
+    private fun makeFinger(c: Control, x: Float, y: Float): Finger = Finger(c, x, y)
 
     private fun sync(allowHaptics: Boolean = true) {
         val next = LinkedHashSet<String>()
-        var ndx = 0f
-        var ndy = 0f
+        var ndx = 0
+        var ndy = 0
         for (f in fingers.values) {
             if (f.control.name == "dpad") {
                 val dx = (f.nx - f.control.x) / (f.control.w * 0.5f)
@@ -268,14 +343,14 @@ class PrimaretroSnesSkinView(
                     val angle = atan2(dy.toDouble(), dx.toDouble())
                     val sector = ((angle + Math.PI) / (Math.PI / 4.0) + 0.5).toInt() and 7
                     when (sector) {
-                        0 -> { ndx = -1f; ndy = 0f }
-                        1 -> { ndx = -1f; ndy = -1f }
-                        2 -> { ndx = 0f; ndy = -1f }
-                        3 -> { ndx = 1f; ndy = -1f }
-                        4 -> { ndx = 1f; ndy = 0f }
-                        5 -> { ndx = 1f; ndy = 1f }
-                        6 -> { ndx = 0f; ndy = 1f }
-                        7 -> { ndx = -1f; ndy = 1f }
+                        0 -> { ndx = -1; ndy = 0 }
+                        1 -> { ndx = -1; ndy = -1 }
+                        2 -> { ndx = 0; ndy = -1 }
+                        3 -> { ndx = 1; ndy = -1 }
+                        4 -> { ndx = 1; ndy = 0 }
+                        5 -> { ndx = 1; ndy = 1 }
+                        6 -> { ndx = 0; ndy = 1 }
+                        7 -> { ndx = -1; ndy = 1 }
                     }
                 }
             } else {
@@ -288,7 +363,7 @@ class PrimaretroSnesSkinView(
                 val was = c.name in active
                 val now = c.name in next
                 if (was != now) {
-                    if (now && allowHaptics) buzz(false)
+                    if (allowHaptics) buzz(now)
                     sink.button(c.code, now)
                 }
             }
@@ -297,27 +372,27 @@ class PrimaretroSnesSkinView(
         val wasMenu = "menu" in active
         val nowMenu = "menu" in next
         if (wasMenu != nowMenu) {
-            if (nowMenu && allowHaptics) buzz(false)
+            if (allowHaptics) buzz(nowMenu)
             sink.menu(nowMenu)
         }
 
+        val wasFast = "fast" in active
         val nowFast = "fast" in next
-        if (!fastDown && nowFast) {
-            fastDown = true
+        if (!wasFast && nowFast) {
             fastLong = false
-            if (allowHaptics) buzz(false)
+            if (allowHaptics) buzz(true)
             postDelayed(openPicker, 500L)
-        } else if (fastDown && !nowFast) {
-            fastDown = false
+        } else if (wasFast && !nowFast) {
             removeCallbacks(openPicker)
+            if (allowHaptics) buzz(false)
             if (!fastLong) sink.fastForward()
         }
 
         if (ndx != dpadX || ndy != dpadY) {
-            if ((ndx != 0f || ndy != 0f) && allowHaptics) buzz(false)
+            if (allowHaptics && (ndx != 0 || ndy != 0)) buzz(true)
             dpadX = ndx
             dpadY = ndy
-            sink.dpad(ndx, ndy)
+            sink.dpad(ndx.toFloat(), ndy.toFloat())
         }
 
         active = next
@@ -379,6 +454,8 @@ class PrimaretroSnesSkinView(
 
     override fun onDetachedFromWindow() {
         releaseAll()
+        sprites.values.forEach { it.recycle() }
+        sprites.clear()
         background?.recycle()
         background = null
         super.onDetachedFromWindow()
