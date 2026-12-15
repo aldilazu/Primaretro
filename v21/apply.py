@@ -630,6 +630,10 @@ def main() -> None:
     assert gba_v4_zip.is_file(), f"Missing {gba_v4_zip}"
     with zipfile.ZipFile(gba_v4_zip, "r") as zf:
         zf.extractall(assets_root)
+    gba_collector_zip = v21_dir / "gba_collector_skins.zip"
+    assert gba_collector_zip.is_file(), f"Missing {gba_collector_zip}"
+    with zipfile.ZipFile(gba_collector_zip, "r") as zf:
+        zf.extractall(assets_root)
     gba_layout = json.loads((assets_root / "primaretro_skin/v16/layout.json").read_text())
     gba_codes = {
         "a": "KeyEvent.KEYCODE_BUTTON_A",
