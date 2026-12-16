@@ -111,16 +111,17 @@ class PrimaretroPspSkinView(
     private var variant = prefs.getString("variant", "pianoblack")?.takeIf { it in variants } ?: "pianoblack"
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    // Exact GBA V17 measured press depth (0.865x scale, +2.9% drop, 0.625x brightness, deep socket shadow)
     private val recessPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
         colorFilter = PorterDuffColorFilter(Color.BLACK, PorterDuff.Mode.SRC_IN)
-        alpha = 215
+        alpha = 248
     }
     private val depressedPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
         colorFilter = ColorMatrixColorFilter(
             floatArrayOf(
-                0.80f, 0f, 0f, 0f, 0f,
-                0f, 0.80f, 0f, 0f, 0f,
-                0f, 0f, 0.80f, 0f, 0f,
+                0.625f, 0f, 0f, 0f, 0f,
+                0f, 0.625f, 0f, 0f, 0f,
+                0f, 0f, 0.625f, 0f, 0f,
                 0f, 0f, 0f, 1f, 0f,
             )
         )
@@ -281,18 +282,17 @@ class PrimaretroPspSkinView(
                     }
                 }
                 "dpad" -> {
-                    canvas.drawBitmap(bmp, null, dst, paint)
-                    if (dpadY < 0) drawDpadSegment(canvas, bmp, dst, -135f, 0, -1)
-                    if (dpadX > 0) drawDpadSegment(canvas, bmp, dst, -45f, 1, 0)
-                    if (dpadY > 0) drawDpadSegment(canvas, bmp, dst, 45f, 0, 1)
-                    if (dpadX < 0) drawDpadSegment(canvas, bmp, dst, 135f, -1, 0)
+                    drawDpadCap(canvas, sprite("dpad_u"), dst, 0, -1, dpadY < 0)
+                    drawDpadCap(canvas, sprite("dpad_r"), dst, 1, 0, dpadX > 0)
+                    drawDpadCap(canvas, sprite("dpad_d"), dst, 0, 1, dpadY > 0)
+                    drawDpadCap(canvas, sprite("dpad_l"), dst, -1, 0, dpadX < 0)
                 }
                 else -> {
                     if (c.name in active) {
                         canvas.drawBitmap(bmp, null, dst, recessPaint)
                         val inner = RectF(dst)
-                        inner.inset(dst.width() * 0.048f, dst.height() * 0.048f)
-                        inner.offset(0f, dst.height() * 0.022f)
+                        inner.inset(dst.width() * 0.0675f, dst.height() * 0.0675f)
+                        inner.offset(0f, dst.height() * 0.029f)
                         canvas.drawBitmap(bmp, null, inner, depressedPaint)
                     } else {
                         canvas.drawBitmap(bmp, null, dst, paint)
@@ -302,31 +302,25 @@ class PrimaretroPspSkinView(
         }
     }
 
-    private fun drawDpadSegment(
+    private fun drawDpadCap(
         canvas: Canvas,
-        bmp: Bitmap,
+        capBmp: Bitmap,
         dst: RectF,
-        startAngle: Float,
         dirX: Int,
         dirY: Int,
+        pressed: Boolean,
     ) {
-        val cx = dst.centerX()
-        val cy = dst.centerY()
-        val r = min(dst.width(), dst.height()) * 0.425f
-        dpadOval.set(cx - r, cy - r, cx + r, cy + r)
-        dpadClipPath.reset()
-        dpadClipPath.moveTo(cx, cy)
-        dpadClipPath.arcTo(dpadOval, startAngle, 90f, false)
-        dpadClipPath.close()
-
+        if (!pressed) {
+            canvas.drawBitmap(capBmp, null, dst, paint)
+            return
+        }
+        canvas.drawBitmap(capBmp, null, dst, recessPaint)
+        val capCx = dst.centerX() + dirX * dst.width() * 0.255f
+        val capCy = dst.centerY() + dirY * dst.height() * 0.255f
         val saved = canvas.save()
-        canvas.clipPath(dpadClipPath)
-        canvas.drawBitmap(bmp, null, dst, recessPaint)
-        val capCx = cx + dirX * dst.width() * 0.27f
-        val capCy = cy + dirY * dst.height() * 0.27f
-        canvas.translate(0f, dst.height() * 0.016f)
-        canvas.scale(0.91f, 0.91f, capCx, capCy)
-        canvas.drawBitmap(bmp, null, dst, depressedPaint)
+        canvas.translate(dirX * dst.width() * 0.006f, dst.height() * 0.012f)
+        canvas.scale(0.865f, 0.865f, capCx, capCy)
+        canvas.drawBitmap(capBmp, null, dst, depressedPaint)
         canvas.restoreToCount(saved)
     }
 

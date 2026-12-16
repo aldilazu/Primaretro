@@ -123,14 +123,14 @@ class PrimaretroSnesSkinView(
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val recessPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
         colorFilter = PorterDuffColorFilter(Color.BLACK, PorterDuff.Mode.SRC_IN)
-        alpha = 218
+        alpha = 248
     }
     private val depressedPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
         colorFilter = ColorMatrixColorFilter(
             floatArrayOf(
-                0.83f, 0f, 0f, 0f, 0f,
-                0f, 0.83f, 0f, 0f, 0f,
-                0f, 0f, 0.83f, 0f, 0f,
+                0.625f, 0f, 0f, 0f, 0f,
+                0f, 0.625f, 0f, 0f, 0f,
+                0f, 0f, 0.625f, 0f, 0f,
                 0f, 0f, 0f, 1f, 0f,
             )
         )
@@ -301,13 +301,13 @@ class PrimaretroSnesSkinView(
                 // 1) Pixel-perfect dark recessed silhouette in the original socket
                 canvas.drawBitmap(bmp, null, dst, recessPaint)
                 // 2) Slightly smaller shaded cap shifted deeper into the socket
-                val inset = if (c.name == "dpad") 0.035f else 0.045f
+                val inset = if (c.name == "dpad") 0.052f else 0.0675f
                 val inner = RectF(dst)
                 inner.inset(dst.width() * inset, dst.height() * inset)
                 if (c.name == "dpad") {
-                    inner.offset(dpadX * dst.width() * 0.018f, dpadY * dst.height() * 0.018f)
+                    inner.offset(dpadX * dst.width() * 0.022f, dpadY * dst.height() * 0.022f)
                 } else {
-                    inner.offset(0f, dst.height() * 0.021f)
+                    inner.offset(0f, dst.height() * 0.029f)
                 }
                 canvas.drawBitmap(bmp, null, inner, depressedPaint)
             } else {
