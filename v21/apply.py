@@ -829,7 +829,7 @@ def main() -> None:
                         kotlinx.coroutines.delay(300L)
                         applyMode()
                     }
-                    DisposableEffect(Unit) {
+                    androidx.compose.runtime.DisposableEffect(Unit) {
                         onDispose {
                             runCatching {
                                 viewModel.retroGameView.retroGameView?.updateVariables(
