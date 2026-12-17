@@ -94,10 +94,10 @@ class PrimaretroSnesSkinView(
                     Control("b", 2106f / 2408f, 682f / 1080f, 180f / 2408f, 180f / 1080f, KeyEvent.KEYCODE_BUTTON_B),
                     Control("y", 1944f / 2408f, 520f / 1080f, 180f / 2408f, 180f / 1080f, KeyEvent.KEYCODE_BUTTON_Y),
                     Control("a", 2268f / 2408f, 520f / 1080f, 180f / 2408f, 180f / 1080f, KeyEvent.KEYCODE_BUTTON_A),
-                    Control("select", 185f / 2408f, 956f / 1080f, 174f / 2408f, 56f / 1080f, KeyEvent.KEYCODE_BUTTON_SELECT),
-                    Control("menu", 415f / 2408f, 956f / 1080f, 152f / 2408f, 56f / 1080f),
-                    Control("fast", 1993f / 2408f, 956f / 1080f, 152f / 2408f, 56f / 1080f),
-                    Control("start", 2223f / 2408f, 956f / 1080f, 174f / 2408f, 56f / 1080f, KeyEvent.KEYCODE_BUTTON_START),
+                    Control("menu", 185f / 2408f, 956f / 1080f, 168f / 2408f, 56f / 1080f),
+                    Control("select", 415f / 2408f, 956f / 1080f, 168f / 2408f, 56f / 1080f, KeyEvent.KEYCODE_BUTTON_SELECT),
+                    Control("start", 1993f / 2408f, 956f / 1080f, 168f / 2408f, 56f / 1080f, KeyEvent.KEYCODE_BUTTON_START),
+                    Control("fast", 2223f / 2408f, 956f / 1080f, 168f / 2408f, 56f / 1080f),
                 )
             } else {
                 listOf(
