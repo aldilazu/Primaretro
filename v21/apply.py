@@ -1159,7 +1159,7 @@ def main() -> None:
 
     # Patch omni-libretrodroid C++ to remap MelonDS Hybrid small screen from Bottom-Right to Top-Right
     # so R + X/Y/A/B stay ergonomically at Bottom-Right (matching Landscape Align.jpg) with native touch!
-    omni_cpp = root / "omni-libretrodroid" / "src" / "main" / "cpp"
+    omni_cpp = Path("omni-libretrodroid") / "src" / "main" / "cpp"
     video_cpp = omni_cpp / "video.cpp"
     input_cpp = omni_cpp / "input.cpp"
     if video_cpp.exists() and input_cpp.exists():
