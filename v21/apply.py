@@ -154,7 +154,7 @@ def main() -> None:
     edit(
         vm_retro,
         "            immersiveMode = buildImmersiveModeConfiguration(enableImmersiveMode)",
-        "            immersiveMode = if (system.id == SystemID.PSP || system.id == SystemID.GBA || system.id == SystemID.SNES || system.id == SystemID.PSX) null else buildImmersiveModeConfiguration(enableImmersiveMode)\n"
+        "            immersiveMode = if (system.id == SystemID.PSP || system.id == SystemID.GBA || system.id == SystemID.SNES || system.id == SystemID.PSX || system.id == SystemID.NDS) null else buildImmersiveModeConfiguration(enableImmersiveMode)\n"
         "            nonBlockingVulkanPresent = system.id != SystemID.PSP\n"
         "            asyncVulkanPresentation = false\n"
         "            allowFrameCatchUp = system.id != SystemID.PSP",
@@ -507,6 +507,18 @@ def main() -> None:
         assert (assets_root / f"primaretro_skin/ps1/{_pv}/landscape/analog_l.png").is_file(), _pv
         assert (assets_root / f"primaretro_skin/ps1/{_pv}/landscape/analog_r.png").is_file(), _pv
 
+    # 10c. NDS 5-Variant Interactive Dual-Screen Skin (MelonDS & DeSmuME)
+    shutil.copy2(v21_dir / "PrimaretroNdsSkinView.kt", game_dir / "PrimaretroNdsSkinView.kt")
+    nds_zip = v21_dir / "nds_skin_assets.zip"
+    assert nds_zip.is_file(), f"Missing {nds_zip}"
+    with zipfile.ZipFile(nds_zip, "r") as zf:
+        zf.extractall(assets_root)
+    for _nv in ("obsidian", "cobalt", "smoke", "chrono", "emerald"):
+        assert (assets_root / f"primaretro_skin/nds/{_nv}/layout.json").is_file(), _nv
+        assert (assets_root / f"primaretro_skin/nds/{_nv}/landscape/background.jpg").is_file(), _nv
+        assert (assets_root / f"primaretro_skin/nds/{_nv}/portrait/background.jpg").is_file(), _nv
+        assert (assets_root / f"primaretro_skin/nds/{_nv}/landscape/dpad.png").is_file(), _nv
+
     mobile_game = game_dir / "MobileGameScreen.kt"
     edit(
         mobile_game,
@@ -526,6 +538,7 @@ def main() -> None:
                         TouchControllerID.GBA -> PrimaretroSkinView.viewport(isLandscape, maxWidth.value / maxHeight.value.coerceAtLeast(1f))
                         TouchControllerID.SNES -> PrimaretroSnesSkinView.viewport(isLandscape)
                         TouchControllerID.PSX, TouchControllerID.PSX_DUALSHOCK -> PrimaretroPs1SkinView.viewport(isLandscape)
+                        TouchControllerID.MELONDS, TouchControllerID.DESMUME -> PrimaretroNdsSkinView.viewport(isLandscape)
                         else -> null
                     }
                 } else {
@@ -754,6 +767,66 @@ def main() -> None:
                                     override fun analogRight(x: Float, y: Float) {
                                         viewModel.retroGameView.retroGameView?.sendMotionEvent(
                                             GLRetroView.MOTION_SOURCE_ANALOG_RIGHT,
+                                            x,
+                                            y,
+                                        )
+                                    }
+
+                                    override fun menu(down: Boolean) {
+                                        viewModel.handleVirtualInputEvent(
+                                            listOf(InputEvent.Button(id = KeyEvent.KEYCODE_BUTTON_MODE, pressed = down)),
+                                        )
+                                    }
+
+                                    override fun fastForward() {
+                                        viewModel.toggleFastForward()
+                                    }
+                                },
+                            )
+                        },
+                        update = {
+                            it.setTouchHaptics(hapticFeedbackMode.value)
+                        },
+                    )
+                    if (menuOpening.value) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Card {
+                                Row(
+                                    Modifier.padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    CircularProgressIndicator(Modifier.size(28.dp))
+                                    Text("Opening menu")
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if ((currentControllerConfig?.touchControllerID == TouchControllerID.MELONDS || currentControllerConfig?.touchControllerID == TouchControllerID.DESMUME) && touchControlsVisibleState.value) {
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val menuOpening = viewModel.isMenuPressed().collectAsState(false)
+                    val isLandscape = maxWidth > maxHeight
+                    val rect = PrimaretroNdsSkinView.viewport(isLandscape)
+                    LaunchedEffect(isLandscape, rect) {
+                        viewModel.updateTouchControllerSettings(rect)
+                    }
+                    AndroidView(
+                        modifier = Modifier.fillMaxSize(),
+                        factory = { context ->
+                            PrimaretroNdsSkinView(
+                                context,
+                                object : PrimaretroNdsSkinView.Sink {
+                                    override fun button(code: Int, down: Boolean) {
+                                        viewModel.retroGameView.retroGameView?.sendKeyEvent(
+                                            if (down) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP,
+                                            code,
+                                        )
+                                    }
+
+                                    override fun dpad(x: Float, y: Float) {
+                                        viewModel.retroGameView.retroGameView?.sendMotionEvent(
+                                            GLRetroView.MOTION_SOURCE_DPAD,
                                             x,
                                             y,
                                         )
