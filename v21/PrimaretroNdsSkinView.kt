@@ -64,7 +64,7 @@ class PrimaretroNdsSkinView(
 
         private val landScreens = listOf(
             RectF(572f / 2408f, 36f / 1080f, 1766f / 2408f, 932f / 1080f),
-            RectF(1776f / 2408f, 484f / 1080f, 2373f / 2408f, 932f / 1080f),
+            RectF(1776f / 2408f, 36f / 1080f, 2373f / 2408f, 484f / 1080f),
         )
         private val portScreens = listOf(
             RectF(60f / 1080f, 44f / 2408f, 1020f / 1080f, 1484f / 2408f),
@@ -93,11 +93,11 @@ class PrimaretroNdsSkinView(
                     Control("swap", 302f / 2408f, 370f / 1080f, 86f / 2408f, 86f / 1080f),
                     Control("l", 84f / 2408f, 502f / 1080f, 168f / 2408f, 124f / 1080f, KeyEvent.KEYCODE_BUTTON_L1),
                     Control("dpad", 306f / 2408f, 756f / 1080f, 424f / 2408f, 424f / 1080f),
-                    Control("r", 2324f / 2408f, 68f / 1080f, 168f / 2408f, 112f / 1080f, KeyEvent.KEYCODE_BUTTON_R1),
-                    Control("x", 2065f / 2408f, 134f / 1080f, 138f / 2408f, 138f / 1080f, KeyEvent.KEYCODE_BUTTON_X),
-                    Control("y", 1940f / 2408f, 258f / 1080f, 138f / 2408f, 138f / 1080f, KeyEvent.KEYCODE_BUTTON_Y),
-                    Control("a", 2190f / 2408f, 258f / 1080f, 138f / 2408f, 138f / 1080f, KeyEvent.KEYCODE_BUTTON_A),
-                    Control("b", 2065f / 2408f, 382f / 1080f, 138f / 2408f, 138f / 1080f, KeyEvent.KEYCODE_BUTTON_B),
+                    Control("r", 2324f / 2408f, 548f / 1080f, 168f / 2408f, 116f / 1080f, KeyEvent.KEYCODE_BUTTON_R1),
+                    Control("x", 2104f / 2408f, 650f / 1080f, 152f / 2408f, 152f / 1080f, KeyEvent.KEYCODE_BUTTON_X),
+                    Control("y", 1964f / 2408f, 790f / 1080f, 152f / 2408f, 152f / 1080f, KeyEvent.KEYCODE_BUTTON_Y),
+                    Control("a", 2244f / 2408f, 790f / 1080f, 152f / 2408f, 152f / 1080f, KeyEvent.KEYCODE_BUTTON_A),
+                    Control("b", 2104f / 2408f, 930f / 1080f, 152f / 2408f, 152f / 1080f, KeyEvent.KEYCODE_BUTTON_B),
                     Control("select", 904f / 2408f, 1022f / 1080f, 72f / 2408f, 72f / 1080f, KeyEvent.KEYCODE_BUTTON_SELECT),
                     Control("home", 1169f / 2408f, 1030f / 1080f, 192f / 2408f, 84f / 1080f),
                     Control("start", 1434f / 2408f, 1022f / 1080f, 72f / 2408f, 72f / 1080f, KeyEvent.KEYCODE_BUTTON_START),

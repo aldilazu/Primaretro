@@ -1156,6 +1156,121 @@ def main() -> None:
                                             ),""",
     )
 
+
+    # Patch omni-libretrodroid C++ to remap MelonDS Hybrid small screen from Bottom-Right to Top-Right
+    # so R + X/Y/A/B stay ergonomically at Bottom-Right (matching Landscape Align.jpg) with native touch!
+    omni_cpp = root / "omni-libretrodroid" / "src" / "main" / "cpp"
+    video_cpp = omni_cpp / "video.cpp"
+    input_cpp = omni_cpp / "input.cpp"
+    if video_cpp.exists() and input_cpp.exists():
+        edit(
+            video_cpp,
+            """#include <sstream>
+
+#include "log.h" """,
+            """#include <atomic>
+#include <cstring>
+#include <sstream>
+#include <vector>
+
+#include "log.h" """,
+        ) if '#include "log.h" ' in video_cpp.read_text() else edit(
+            video_cpp,
+            """#include <sstream>
+
+#include "log.h"
+""",
+            """#include <atomic>
+#include <cstring>
+#include <sstream>
+#include <vector>
+
+#include "log.h"
+""",
+        )
+        edit(
+            video_cpp,
+            """namespace libretrodroid {
+
+""",
+            """namespace libretrodroid {
+
+std::atomic<bool> gPrimaNdsHybridTopRight{false};
+
+""",
+        )
+        edit(
+            video_cpp,
+            """void Video::onNewFrame(const void *data, unsigned width, unsigned height, size_t pitch) {
+    if (data != nullptr) {
+        renderer->onNewFrame(data, width, height, pitch);
+        isDirty = true;
+    }
+}""",
+            """void Video::onNewFrame(const void *data, unsigned width, unsigned height, size_t pitch) {
+    if (data != nullptr) {
+        if (width >= 772 && height >= 384 && (width % 772 == 0) && (height % 384 == 0) && (width / 772 == height / 384)) {
+            gPrimaNdsHybridTopRight.store(true, std::memory_order_relaxed);
+            static thread_local std::vector<uint8_t> ndsHybridBuf;
+            const size_t totalBytes = pitch * height;
+            if (ndsHybridBuf.size() < totalBytes) ndsHybridBuf.resize(totalBytes);
+            std::memcpy(ndsHybridBuf.data(), data, totalBytes);
+            const unsigned s = width / 772;
+            const size_t bpp = pitch / width;
+            const size_t rightXBytes = (512u * s) * bpp;
+            const size_t rightWidthBytes = (width - 512u * s) * bpp;
+            const unsigned halfH = height / 2;
+            for (unsigned y = 0; y < halfH; ++y) {
+                uint8_t *dstTop = ndsHybridBuf.data() + static_cast<size_t>(y) * pitch + rightXBytes;
+                uint8_t *srcBot = ndsHybridBuf.data() + static_cast<size_t>(y + halfH) * pitch + rightXBytes;
+                std::memcpy(dstTop, srcBot, rightWidthBytes);
+                std::memset(srcBot, 0, rightWidthBytes);
+            }
+            renderer->onNewFrame(ndsHybridBuf.data(), width, height, pitch);
+            isDirty = true;
+            return;
+        }
+        gPrimaNdsHybridTopRight.store(false, std::memory_order_relaxed);
+        renderer->onNewFrame(data, width, height, pitch);
+        isDirty = true;
+    }
+}""",
+        )
+        edit(
+            input_cpp,
+            """#include <algorithm>
+#include <cmath>""",
+            """#include <algorithm>
+#include <atomic>
+#include <cmath>""",
+        )
+        edit(
+            input_cpp,
+            """namespace libretrodroid {
+
+namespace {""",
+            """namespace libretrodroid {
+
+extern std::atomic<bool> gPrimaNdsHybridTopRight;
+
+namespace {""",
+        )
+        edit(
+            input_cpp,
+            """        case Input::MOTION_SOURCE_POINTER:
+            pads[port].pointerScreenXAxis = xAxis;
+            pads[port].pointerScreenYAxis = yAxis;
+            break;""",
+            """        case Input::MOTION_SOURCE_POINTER:
+            if (gPrimaNdsHybridTopRight.load(std::memory_order_relaxed) && xAxis >= 0.663f && yAxis >= 0.0f && yAxis < 0.5f) {
+                yAxis += 0.5f;
+            }
+            pads[port].pointerScreenXAxis = xAxis;
+            pads[port].pointerScreenYAxis = yAxis;
+            break;""",
+        )
+        print("Patched omni-libretrodroid C++ for MelonDS Hybrid Top-Right screen & touch remap!")
+
     print(f"PrimaRetro V21 Vulkan PSP patch applied cleanly ({migrated} files migrated to omni-libretrodroid)")
 
 
