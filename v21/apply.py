@@ -809,46 +809,34 @@ def main() -> None:
                     val ndsSwapped = remember { mutableStateOf(false) }
                     LaunchedEffect(isLandscape, ndsSwapped.value) {
                         val gv = viewModel.retroGameView.retroGameViewFlow()
-                        val applyLayout = {
-                            val vars =
-                                if (isLandscape) {
-                                    arrayOf(
-                                        com.omnidroid.libretrodroid.Variable("melonds_screen_gap", "0"),
-                                        com.omnidroid.libretrodroid.Variable("melonds_hybrid_ratio", "2"),
-                                        com.omnidroid.libretrodroid.Variable(
-                                            "melonds_screen_layout",
-                                            if (ndsSwapped.value) "Hybrid Bottom" else "Hybrid Top",
-                                        ),
-                                        com.omnidroid.libretrodroid.Variable(
-                                            "melonds_hybrid_small_screen",
-                                            if (ndsSwapped.value) "Top" else "Bottom",
-                                        ),
-                                        com.omnidroid.libretrodroid.Variable("desmume_screens_gap", "0"),
-                                        com.omnidroid.libretrodroid.Variable("desmume_hybrid_showboth_screens", "disabled"),
-                                        com.omnidroid.libretrodroid.Variable(
-                                            "desmume_screens_layout",
-                                            if (ndsSwapped.value) "hybrid/bottom" else "hybrid/top",
-                                        ),
-                                    )
-                                } else {
-                                    arrayOf(
-                                        com.omnidroid.libretrodroid.Variable("melonds_screen_gap", "0"),
-                                        com.omnidroid.libretrodroid.Variable(
-                                            "melonds_screen_layout",
-                                            if (ndsSwapped.value) "Bottom/Top" else "Top/Bottom",
-                                        ),
-                                        com.omnidroid.libretrodroid.Variable("desmume_screens_gap", "0"),
-                                        com.omnidroid.libretrodroid.Variable(
-                                            "desmume_screens_layout",
-                                            if (ndsSwapped.value) "bottom/top" else "top/bottom",
-                                        ),
-                                    )
-                                }
-                            runCatching { gv.updateVariables(*vars) }
+                        val mode =
+                            when {
+                                isLandscape && !ndsSwapped.value -> "land_normal"
+                                isLandscape && ndsSwapped.value -> "land_swap"
+                                !isLandscape && ndsSwapped.value -> "port_swap"
+                                else -> "port_normal"
+                            }
+                        val applyMode = {
+                            runCatching {
+                                gv.updateVariables(
+                                    com.omnidroid.libretrodroid.Variable("melonds_screen_gap", "0"),
+                                    com.omnidroid.libretrodroid.Variable("desmume_screens_gap", "0"),
+                                    com.omnidroid.libretrodroid.Variable("primaretro_nds_mode", mode),
+                                )
+                            }
                         }
-                        applyLayout()
-                        kotlinx.coroutines.delay(350L)
-                        applyLayout()
+                        applyMode()
+                        kotlinx.coroutines.delay(300L)
+                        applyMode()
+                    }
+                    DisposableEffect(Unit) {
+                        onDispose {
+                            runCatching {
+                                viewModel.retroGameView.retroGameView?.updateVariables(
+                                    com.omnidroid.libretrodroid.Variable("primaretro_nds_mode", "off"),
+                                )
+                            }
+                        }
                     }
                     val rect = PrimaretroNdsSkinView.viewport(isLandscape)
                     Box(
@@ -890,6 +878,14 @@ def main() -> None:
 
                                     override fun swapScreens() {
                                         ndsSwapped.value = !ndsSwapped.value
+                                    }
+
+                                    override fun pointer(x: Float, y: Float) {
+                                        viewModel.retroGameView.retroGameView?.sendMotionEvent(
+                                            GLRetroView.MOTION_SOURCE_POINTER,
+                                            x,
+                                            y,
+                                        )
                                     }
                                 },
                             )
@@ -1157,24 +1153,47 @@ def main() -> None:
     )
 
 
-    # Patch omni-libretrodroid C++ to remap MelonDS Hybrid small screen from Bottom-Right to Top-Right
-    # so R + X/Y/A/B stay ergonomically at Bottom-Right (matching Landscape Align.jpg) with native touch!
+    # V21.33: Native omni-libretrodroid C++ repacker for NDS 2:3 Top/Bottom frames -> exact Landscape Hybrid Top-Right
+    # with instant 0ms SWAP (controlled by Variable "primaretro_nds_mode": off/land_normal/land_swap/port_normal/port_swap).
     omni_cpp = Path("omni-libretrodroid") / "src" / "main" / "cpp"
+    lr_cpp = omni_cpp / "libretrodroid.cpp"
     video_cpp = omni_cpp / "video.cpp"
-    input_cpp = omni_cpp / "input.cpp"
-    if video_cpp.exists() and input_cpp.exists():
+    if lr_cpp.exists() and video_cpp.exists():
         edit(
-            video_cpp,
-            """#include <sstream>
+            lr_cpp,
+            """namespace libretrodroid {
 
-#include "log.h" """,
-            """#include <atomic>
-#include <cstring>
-#include <sstream>
-#include <vector>
+""",
+            """namespace libretrodroid {
 
-#include "log.h" """,
-        ) if '#include "log.h" ' in video_cpp.read_text() else edit(
+// 0=off, 1=land_normal, 2=land_swap, 3=port_normal, 4=port_swap
+std::atomic<int> gPrimaNdsMode{0};
+
+""",
+        )
+        edit(
+            lr_cpp,
+            """    if (variable.key == "omnidroid_gambatte_smooth_sound") {
+        smoothGameBoySound = variable.value != "off";
+        if (audio) audio->setGameBoySmoothing(smoothGameBoySound);
+        return;
+    }""",
+            """    if (variable.key == "omnidroid_gambatte_smooth_sound") {
+        smoothGameBoySound = variable.value != "off";
+        if (audio) audio->setGameBoySmoothing(smoothGameBoySound);
+        return;
+    }
+    if (variable.key == "primaretro_nds_mode") {
+        int m = 0;
+        if (variable.value == "land_normal") m = 1;
+        else if (variable.value == "land_swap") m = 2;
+        else if (variable.value == "port_normal") m = 3;
+        else if (variable.value == "port_swap") m = 4;
+        gPrimaNdsMode.store(m, std::memory_order_relaxed);
+        return;
+    }""",
+        )
+        edit(
             video_cpp,
             """#include <sstream>
 
@@ -1195,7 +1214,7 @@ def main() -> None:
 """,
             """namespace libretrodroid {
 
-std::atomic<bool> gPrimaNdsHybridTopRight{false};
+extern std::atomic<int> gPrimaNdsMode;
 
 """,
         )
@@ -1209,67 +1228,90 @@ std::atomic<bool> gPrimaNdsHybridTopRight{false};
 }""",
             """void Video::onNewFrame(const void *data, unsigned width, unsigned height, size_t pitch) {
     if (data != nullptr) {
-        if (width >= 772 && height >= 384 && (width % 772 == 0) && (height % 384 == 0) && (width / 772 == height / 384)) {
-            gPrimaNdsHybridTopRight.store(true, std::memory_order_relaxed);
-            static thread_local std::vector<uint8_t> ndsHybridBuf;
-            const size_t totalBytes = pitch * height;
-            if (ndsHybridBuf.size() < totalBytes) ndsHybridBuf.resize(totalBytes);
-            std::memcpy(ndsHybridBuf.data(), data, totalBytes);
-            const unsigned s = width / 772;
-            const size_t bpp = pitch / width;
-            const size_t rightXBytes = (512u * s) * bpp;
-            const size_t rightWidthBytes = (width - 512u * s) * bpp;
+        const int ndsMode = gPrimaNdsMode.load(std::memory_order_relaxed);
+        // Intercept ANY 2:3 Top/Bottom dual-screen NDS frame (256x384, 512x768, etc.)
+        if (ndsMode > 0 && width > 0 && height > 0 && (width * 3 == height * 2)) {
             const unsigned halfH = height / 2;
-            for (unsigned y = 0; y < halfH; ++y) {
-                uint8_t *dstTop = ndsHybridBuf.data() + static_cast<size_t>(y) * pitch + rightXBytes;
-                uint8_t *srcBot = ndsHybridBuf.data() + static_cast<size_t>(y + halfH) * pitch + rightXBytes;
-                std::memcpy(dstTop, srcBot, rightWidthBytes);
-                std::memset(srcBot, 0, rightWidthBytes);
+            const size_t bpp = pitch / width;
+            const uint8_t *src = static_cast<const uint8_t *>(data);
+            static thread_local std::vector<uint8_t> ndsBuf;
+
+            if (ndsMode == 1 || ndsMode == 2) {
+                // Repack into exact Hybrid 2.01:1 (772:384) scaled to match native DS height!
+                // Left 2*W x 2*halfH (exact 4:3) = Main screen; Right-Top W x halfH (exact 4:3) = Secondary screen.
+                const unsigned gap = std::max(1u, width / 64u);
+                const unsigned outW = width * 3u + gap;
+                const unsigned outH = halfH * 2u;
+                const size_t outPitch = static_cast<size_t>(outW) * bpp;
+                const size_t totalBytes = outPitch * outH;
+                if (ndsBuf.size() < totalBytes) ndsBuf.resize(totalBytes);
+                std::memset(ndsBuf.data(), 0, totalBytes);
+
+                const bool swapped = (ndsMode == 2);
+                const unsigned mainOffY = swapped ? halfH : 0u;
+                const unsigned subOffY  = swapped ? 0u : halfH;
+
+                // 1. Scale Main screen 2x cleanly into left [0..2*W, 0..2*halfH]
+                if (bpp == 4) {
+                    for (unsigned y = 0; y < halfH; ++y) {
+                        const uint32_t *sRow = reinterpret_cast<const uint32_t *>(src + static_cast<size_t>(y + mainOffY) * pitch);
+                        uint32_t *dRow0 = reinterpret_cast<uint32_t *>(ndsBuf.data() + static_cast<size_t>(y * 2u) * outPitch);
+                        uint32_t *dRow1 = reinterpret_cast<uint32_t *>(ndsBuf.data() + static_cast<size_t>(y * 2u + 1u) * outPitch);
+                        for (unsigned x = 0; x < width; ++x) {
+                            const uint32_t px = sRow[x];
+                            dRow0[x * 2u] = px;
+                            dRow0[x * 2u + 1u] = px;
+                            dRow1[x * 2u] = px;
+                            dRow1[x * 2u + 1u] = px;
+                        }
+                    }
+                } else {
+                    for (unsigned y = 0; y < halfH; ++y) {
+                        const uint16_t *sRow = reinterpret_cast<const uint16_t *>(src + static_cast<size_t>(y + mainOffY) * pitch);
+                        uint16_t *dRow0 = reinterpret_cast<uint16_t *>(ndsBuf.data() + static_cast<size_t>(y * 2u) * outPitch);
+                        uint16_t *dRow1 = reinterpret_cast<uint16_t *>(ndsBuf.data() + static_cast<size_t>(y * 2u + 1u) * outPitch);
+                        for (unsigned x = 0; x < width; ++x) {
+                            const uint16_t px = sRow[x];
+                            dRow0[x * 2u] = px;
+                            dRow0[x * 2u + 1u] = px;
+                            dRow1[x * 2u] = px;
+                            dRow1[x * 2u + 1u] = px;
+                        }
+                    }
+                }
+
+                // 2. Copy Secondary screen 1:1 into TOP-RIGHT [2*W+gap..outW, 0..halfH]
+                const size_t subXBytes = static_cast<size_t>(width * 2u + gap) * bpp;
+                const size_t rowBytes = static_cast<size_t>(width) * bpp;
+                for (unsigned y = 0; y < halfH; ++y) {
+                    std::memcpy(
+                        ndsBuf.data() + static_cast<size_t>(y) * outPitch + subXBytes,
+                        src + static_cast<size_t>(y + subOffY) * pitch,
+                        rowBytes
+                    );
+                }
+
+                renderer->onNewFrame(ndsBuf.data(), outW, outH, outPitch);
+                isDirty = true;
+                return;
+            } else if (ndsMode == 4) {
+                // Portrait SWAP: flip Top and Bottom halves vertically inside exact 2:3 buffer!
+                const size_t totalBytes = pitch * height;
+                if (ndsBuf.size() < totalBytes) ndsBuf.resize(totalBytes);
+                const size_t halfBytes = pitch * halfH;
+                std::memcpy(ndsBuf.data(), src + halfBytes, halfBytes);
+                std::memcpy(ndsBuf.data() + halfBytes, src, halfBytes);
+                renderer->onNewFrame(ndsBuf.data(), width, height, pitch);
+                isDirty = true;
+                return;
             }
-            renderer->onNewFrame(ndsHybridBuf.data(), width, height, pitch);
-            isDirty = true;
-            return;
         }
-        gPrimaNdsHybridTopRight.store(false, std::memory_order_relaxed);
         renderer->onNewFrame(data, width, height, pitch);
         isDirty = true;
     }
 }""",
         )
-        edit(
-            input_cpp,
-            """#include <algorithm>
-#include <cmath>""",
-            """#include <algorithm>
-#include <atomic>
-#include <cmath>""",
-        )
-        edit(
-            input_cpp,
-            """namespace libretrodroid {
-
-namespace {""",
-            """namespace libretrodroid {
-
-extern std::atomic<bool> gPrimaNdsHybridTopRight;
-
-namespace {""",
-        )
-        edit(
-            input_cpp,
-            """        case Input::MOTION_SOURCE_POINTER:
-            pads[port].pointerScreenXAxis = xAxis;
-            pads[port].pointerScreenYAxis = yAxis;
-            break;""",
-            """        case Input::MOTION_SOURCE_POINTER:
-            if (gPrimaNdsHybridTopRight.load(std::memory_order_relaxed) && xAxis >= 0.663f && yAxis >= 0.0f && yAxis < 0.5f) {
-                yAxis += 0.5f;
-            }
-            pads[port].pointerScreenXAxis = xAxis;
-            pads[port].pointerScreenYAxis = yAxis;
-            break;""",
-        )
-        print("Patched omni-libretrodroid C++ for MelonDS Hybrid Top-Right screen & touch remap!")
+        print("Patched omni-libretrodroid C++ with V21.33 native 2:3->Hybrid repacker + instant SWAP!")
 
     print(f"PrimaRetro V21 Vulkan PSP patch applied cleanly ({migrated} files migrated to omni-libretrodroid)")
 

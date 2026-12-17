@@ -33,6 +33,7 @@ class PrimaretroNdsSkinView(
         fun menu(down: Boolean)
         fun fastForward()
         fun swapScreens()
+        fun pointer(x: Float, y: Float)
     }
 
     data class Control(
@@ -184,6 +185,8 @@ class PrimaretroNdsSkinView(
     private data class Finger(val control: Control, val dx: Int = 0, val dy: Int = 0)
     private val fingers = HashMap<Int, Finger>()
     private var active = emptySet<String>()
+    private var ndsSwapped = false
+    private var stylusPointerId = -1
     private var dpadX = 0
     private var dpadY = 0
     private var fastLong = false
@@ -333,6 +336,7 @@ class PrimaretroNdsSkinView(
             if (!fastLong) sink.fastForward()
         }
         if ("swap" in active && "swap" !in next) {
+            ndsSwapped = !ndsSwapped
             sink.swapScreens()
         }
 
@@ -356,6 +360,31 @@ class PrimaretroNdsSkinView(
         invalidate()
     }
 
+    private fun mapStylusToBuffer(nx: Float, ny: Float): Pair<Float, Float>? {
+        return if (landscape) {
+            // In Landscape normal: bottom touch screen is on TOP-RIGHT sub screen (landScreens[1])
+            // In Landscape swapped: bottom touch screen is on LEFT BIG main screen (landScreens[0])
+            val r = if (ndsSwapped) landScreens[0] else landScreens[1]
+            if (nx in r.left..r.right && ny in r.top..r.bottom) {
+                val u = ((nx - r.left) / r.width()).coerceIn(0f, 1f)
+                val v = ((ny - r.top) / r.height()).coerceIn(0f, 1f)
+                // Always map onto the bottom half of the raw 256x384 Top/Bottom frame
+                u to (0.5f + v * 0.5f)
+            } else null
+        } else {
+            // In Portrait normal: bottom touch screen is bottom half [60..1020, 764..1484]
+            // In Portrait swapped: bottom touch screen is top half [60..1020, 44..764]
+            val f = portScreens[0]
+            val topY = if (ndsSwapped) f.top else (f.top + f.height() * 0.5f)
+            val botY = if (ndsSwapped) (f.top + f.height() * 0.5f) else f.bottom
+            if (nx in f.left..f.right && ny in topY..botY) {
+                val u = ((nx - f.left) / f.width()).coerceIn(0f, 1f)
+                val v = ((ny - topY) / (botY - topY)).coerceIn(0f, 1f)
+                u to (0.5f + v * 0.5f)
+            } else null
+        }
+    }
+
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (width == 0 || height == 0) return false
         val i = e.actionIndex
@@ -365,16 +394,29 @@ class PrimaretroNdsSkinView(
                 val x = e.getX(i) / width
                 val y = e.getY(i) / height
                 val c = hit(x, y)
-                // Pass non-button touches straight through to GLRetroView for native DS stylus/touchscreen!
-                if (c == null && e.actionMasked == MotionEvent.ACTION_DOWN) return false
-                if (c != null) fingers[id] = makeFinger(c, x, y)
+                if (c != null) {
+                    fingers[id] = makeFinger(c, x, y)
+                } else {
+                    val pt = mapStylusToBuffer(x, y)
+                    if (pt != null) {
+                        stylusPointerId = id
+                        sink.pointer(pt.first, pt.second)
+                    } else if (e.actionMasked == MotionEvent.ACTION_DOWN) {
+                        return false
+                    }
+                }
             }
             MotionEvent.ACTION_MOVE -> {
                 for (j in 0 until e.pointerCount) {
                     val p = e.getPointerId(j)
-                    val old = fingers[p] ?: continue
                     val x = e.getX(j) / width
                     val y = e.getY(j) / height
+                    if (p == stylusPointerId) {
+                        val pt = mapStylusToBuffer(x, y)
+                        if (pt != null) sink.pointer(pt.first, pt.second)
+                        continue
+                    }
+                    val old = fingers[p] ?: continue
                     when {
                         old.control.name == "dpad" -> fingers[p] = makeFinger(old.control, x, y)
                         old.control.name in faceNames -> {
@@ -384,8 +426,18 @@ class PrimaretroNdsSkinView(
                     }
                 }
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> fingers.remove(id)
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
+                if (id == stylusPointerId) {
+                    stylusPointerId = -1
+                    sink.pointer(-1f, -1f)
+                }
+                fingers.remove(id)
+            }
             MotionEvent.ACTION_CANCEL -> {
+                if (stylusPointerId != -1) {
+                    stylusPointerId = -1
+                    sink.pointer(-1f, -1f)
+                }
                 releaseAll()
                 return true
             }
