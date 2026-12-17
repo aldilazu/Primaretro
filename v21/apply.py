@@ -806,11 +806,13 @@ def main() -> None:
             } else if ((currentControllerConfig?.touchControllerID == TouchControllerID.MELONDS || currentControllerConfig?.touchControllerID == TouchControllerID.DESMUME) && touchControlsVisibleState.value) {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     val menuOpening = viewModel.isMenuPressed().collectAsState(false)
-                    val isLandscape = maxWidth > maxHeight
                     val rect = PrimaretroNdsSkinView.viewport(isLandscape)
-                    LaunchedEffect(isLandscape, rect) {
-                        viewModel.updateTouchControllerSettings(rect)
-                    }
+                    Box(
+                        Modifier
+                            .offset(x = maxWidth * rect.left, y = maxHeight * rect.top)
+                            .size(width = maxWidth * rect.width(), height = maxHeight * rect.height())
+                            .onGloballyPositioned { viewportPosition.value = it.boundsInRoot() },
+                    )
                     AndroidView(
                         modifier = Modifier.fillMaxSize(),
                         factory = { context ->
