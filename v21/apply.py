@@ -806,6 +806,50 @@ def main() -> None:
             } else if ((currentControllerConfig?.touchControllerID == TouchControllerID.MELONDS || currentControllerConfig?.touchControllerID == TouchControllerID.DESMUME) && touchControlsVisibleState.value) {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     val menuOpening = viewModel.isMenuPressed().collectAsState(false)
+                    val ndsSwapped = remember { mutableStateOf(false) }
+                    LaunchedEffect(isLandscape, ndsSwapped.value) {
+                        val gv = viewModel.retroGameView.retroGameViewFlow()
+                        val applyLayout = {
+                            val vars =
+                                if (isLandscape) {
+                                    arrayOf(
+                                        com.omnidroid.libretrodroid.Variable("melonds_screen_gap", "0"),
+                                        com.omnidroid.libretrodroid.Variable("melonds_hybrid_ratio", "2"),
+                                        com.omnidroid.libretrodroid.Variable(
+                                            "melonds_screen_layout",
+                                            if (ndsSwapped.value) "Hybrid Bottom" else "Hybrid Top",
+                                        ),
+                                        com.omnidroid.libretrodroid.Variable(
+                                            "melonds_hybrid_small_screen",
+                                            if (ndsSwapped.value) "Top" else "Bottom",
+                                        ),
+                                        com.omnidroid.libretrodroid.Variable("desmume_screens_gap", "0"),
+                                        com.omnidroid.libretrodroid.Variable("desmume_hybrid_showboth_screens", "disabled"),
+                                        com.omnidroid.libretrodroid.Variable(
+                                            "desmume_screens_layout",
+                                            if (ndsSwapped.value) "hybrid/bottom" else "hybrid/top",
+                                        ),
+                                    )
+                                } else {
+                                    arrayOf(
+                                        com.omnidroid.libretrodroid.Variable("melonds_screen_gap", "0"),
+                                        com.omnidroid.libretrodroid.Variable(
+                                            "melonds_screen_layout",
+                                            if (ndsSwapped.value) "Bottom/Top" else "Top/Bottom",
+                                        ),
+                                        com.omnidroid.libretrodroid.Variable("desmume_screens_gap", "0"),
+                                        com.omnidroid.libretrodroid.Variable(
+                                            "desmume_screens_layout",
+                                            if (ndsSwapped.value) "bottom/top" else "top/bottom",
+                                        ),
+                                    )
+                                }
+                            runCatching { gv.updateVariables(*vars) }
+                        }
+                        applyLayout()
+                        kotlinx.coroutines.delay(350L)
+                        applyLayout()
+                    }
                     val rect = PrimaretroNdsSkinView.viewport(isLandscape)
                     Box(
                         Modifier
@@ -842,6 +886,10 @@ def main() -> None:
 
                                     override fun fastForward() {
                                         viewModel.toggleFastForward()
+                                    }
+
+                                    override fun swapScreens() {
+                                        ndsSwapped.value = !ndsSwapped.value
                                     }
                                 },
                             )

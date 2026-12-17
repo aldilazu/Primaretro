@@ -32,6 +32,7 @@ class PrimaretroNdsSkinView(
         fun dpad(x: Float, y: Float)
         fun menu(down: Boolean)
         fun fastForward()
+        fun swapScreens()
     }
 
     data class Control(
@@ -53,21 +54,20 @@ class PrimaretroNdsSkinView(
             "JRPG Emerald · Dragon Relic",
         )
 
-        // Viewport bounding box covering both DS screens in GLRetroView
+        // Exact MelonDS Hybrid (772x384 -> 1801x896) in Landscape & Top/Bottom (256x384 -> 960x1440) in Portrait
         fun viewport(landscape: Boolean): RectF =
             if (landscape) {
-                RectF(598f / 2408f, 38f / 1080f, 2377f / 2408f, 919f / 1080f)
+                RectF(572f / 2408f, 36f / 1080f, 2373f / 2408f, 932f / 1080f)
             } else {
-                RectF(15f / 1080f, 13f / 2408f, 1065f / 1080f, 1539f / 2408f)
+                RectF(60f / 1080f, 44f / 2408f, 1020f / 1080f, 1484f / 2408f)
             }
 
         private val landScreens = listOf(
-            RectF(598f / 2408f, 57f / 1080f, 1808f / 2408f, 919f / 1080f),
-            RectF(1882f / 2408f, 38f / 1080f, 2377f / 2408f, 413f / 1080f),
+            RectF(572f / 2408f, 36f / 1080f, 1766f / 2408f, 932f / 1080f),
+            RectF(1776f / 2408f, 484f / 1080f, 2373f / 2408f, 932f / 1080f),
         )
         private val portScreens = listOf(
-            RectF(15f / 1080f, 13f / 2408f, 1065f / 1080f, 815f / 2408f),
-            RectF(101f / 1080f, 850f / 2408f, 978f / 1080f, 1539f / 2408f),
+            RectF(60f / 1080f, 44f / 2408f, 1020f / 1080f, 1484f / 2408f),
         )
 
         private val keyCodes = mapOf(
@@ -82,30 +82,32 @@ class PrimaretroNdsSkinView(
         )
 
         private val faceNames = setOf("x", "y", "a", "b")
-        private val smallNames = setOf("menu", "fast", "select", "start", "home")
-        private val drawOrder = listOf("l", "r", "dpad", "x", "y", "a", "b", "menu", "fast", "select", "start", "home")
+        private val smallNames = setOf("menu", "fast", "swap", "select", "start", "home")
+        private val drawOrder = listOf("l", "r", "dpad", "x", "y", "a", "b", "menu", "fast", "swap", "select", "start", "home")
 
         private fun defaultControls(landscape: Boolean): List<Control> =
             if (landscape) {
                 listOf(
-                    Control("menu", 302f / 2408f, 161f / 1080f, 92f / 2408f, 92f / 1080f),
-                    Control("fast", 302f / 2408f, 326f / 1080f, 92f / 2408f, 92f / 1080f),
+                    Control("menu", 302f / 2408f, 118f / 1080f, 86f / 2408f, 86f / 1080f),
+                    Control("fast", 302f / 2408f, 244f / 1080f, 86f / 2408f, 86f / 1080f),
+                    Control("swap", 302f / 2408f, 370f / 1080f, 86f / 2408f, 86f / 1080f),
                     Control("l", 84f / 2408f, 502f / 1080f, 168f / 2408f, 124f / 1080f, KeyEvent.KEYCODE_BUTTON_L1),
-                    Control("r", 2324f / 2408f, 502f / 1080f, 168f / 2408f, 124f / 1080f, KeyEvent.KEYCODE_BUTTON_R1),
                     Control("dpad", 306f / 2408f, 756f / 1080f, 424f / 2408f, 424f / 1080f),
-                    Control("x", 2110f / 2408f, 622f / 1080f, 162f / 2408f, 162f / 1080f, KeyEvent.KEYCODE_BUTTON_X),
-                    Control("y", 1964f / 2408f, 766f / 1080f, 162f / 2408f, 162f / 1080f, KeyEvent.KEYCODE_BUTTON_Y),
-                    Control("a", 2260f / 2408f, 766f / 1080f, 162f / 2408f, 162f / 1080f, KeyEvent.KEYCODE_BUTTON_A),
-                    Control("b", 2110f / 2408f, 910f / 1080f, 162f / 2408f, 162f / 1080f, KeyEvent.KEYCODE_BUTTON_B),
+                    Control("r", 2324f / 2408f, 68f / 1080f, 168f / 2408f, 112f / 1080f, KeyEvent.KEYCODE_BUTTON_R1),
+                    Control("x", 2065f / 2408f, 134f / 1080f, 138f / 2408f, 138f / 1080f, KeyEvent.KEYCODE_BUTTON_X),
+                    Control("y", 1940f / 2408f, 258f / 1080f, 138f / 2408f, 138f / 1080f, KeyEvent.KEYCODE_BUTTON_Y),
+                    Control("a", 2190f / 2408f, 258f / 1080f, 138f / 2408f, 138f / 1080f, KeyEvent.KEYCODE_BUTTON_A),
+                    Control("b", 2065f / 2408f, 382f / 1080f, 138f / 2408f, 138f / 1080f, KeyEvent.KEYCODE_BUTTON_B),
                     Control("select", 904f / 2408f, 1022f / 1080f, 72f / 2408f, 72f / 1080f, KeyEvent.KEYCODE_BUTTON_SELECT),
-                    Control("home", 1204f / 2408f, 1032f / 1080f, 192f / 2408f, 88f / 1080f),
-                    Control("start", 1512f / 2408f, 1022f / 1080f, 72f / 2408f, 72f / 1080f, KeyEvent.KEYCODE_BUTTON_START),
+                    Control("home", 1169f / 2408f, 1030f / 1080f, 192f / 2408f, 84f / 1080f),
+                    Control("start", 1434f / 2408f, 1022f / 1080f, 72f / 2408f, 72f / 1080f, KeyEvent.KEYCODE_BUTTON_START),
                 )
             } else {
                 listOf(
                     Control("l", 102f / 1080f, 1648f / 2408f, 204f / 1080f, 108f / 2408f, KeyEvent.KEYCODE_BUTTON_L1),
                     Control("r", 978f / 1080f, 1648f / 2408f, 204f / 1080f, 108f / 2408f, KeyEvent.KEYCODE_BUTTON_R1),
-                    Control("fast", 596f / 1080f, 1782f / 2408f, 96f / 1080f, 96f / 2408f),
+                    Control("swap", 456f / 1080f, 1732f / 2408f, 84f / 1080f, 84f / 2408f),
+                    Control("fast", 596f / 1080f, 1732f / 2408f, 84f / 1080f, 84f / 2408f),
                     Control("dpad", 250f / 1080f, 1986f / 2408f, 420f / 1080f, 420f / 2408f),
                     Control("x", 802f / 1080f, 1830f / 2408f, 152f / 1080f, 152f / 2408f, KeyEvent.KEYCODE_BUTTON_X),
                     Control("y", 646f / 1080f, 1986f / 2408f, 152f / 1080f, 152f / 2408f, KeyEvent.KEYCODE_BUTTON_Y),
@@ -113,7 +115,7 @@ class PrimaretroNdsSkinView(
                     Control("b", 802f / 1080f, 2142f / 2408f, 152f / 1080f, 152f / 2408f, KeyEvent.KEYCODE_BUTTON_B),
                     Control("select", 452f / 1080f, 2222f / 2408f, 56f / 1080f, 56f / 2408f, KeyEvent.KEYCODE_BUTTON_SELECT),
                     Control("start", 628f / 1080f, 2222f / 2408f, 56f / 1080f, 56f / 2408f, KeyEvent.KEYCODE_BUTTON_START),
-                    Control("menu", 540f / 1080f, 2368f / 2408f, 174f / 1080f, 80f / 2408f),
+                    Control("menu", 540f / 1080f, 2362f / 2408f, 174f / 1080f, 78f / 2408f),
                 )
             }
     }
@@ -329,6 +331,9 @@ class PrimaretroNdsSkinView(
         if ("fast" in active && "fast" !in next) {
             removeCallbacks(openPicker)
             if (!fastLong) sink.fastForward()
+        }
+        if ("swap" in active && "swap" !in next) {
+            sink.swapScreens()
         }
 
         val d = fingers.values.firstOrNull { it.control.name == "dpad" }
